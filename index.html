@@ -419,7 +419,7 @@ const FONTS = {
   friendly:   { name: "Friendly",   stack: '"Nunito", "Trebuchet MS", Verdana, sans-serif', size: 16, note: "Nunito" },
   typewriter: { name: "Typewriter", stack: '"Courier Prime", "Courier New", Courier, monospace', size: 16, note: "Courier Prime" },
 };
-const APP_VERSION = "10"; // shown at the bottom of Settings, so you can tell which version your phone is running
+const APP_VERSION = "11"; // shown at the bottom of Settings, so you can tell which version your phone is running
 const OL_COVER_RE = /^https:\/\/covers\.openlibrary\.org\/b\/(id|isbn)\/[0-9X]+-[SML]\.jpg(\?default=false)?$/;
 const DEFAULT_PREFS = { v: 3, palette: "leather", mode: "light", font: "classic", accent: "", view: "shelf", goal: 24 };
 
@@ -494,6 +494,7 @@ function normalizeBook(o) {
     coverUrl: typeof o.coverUrl === "string" && OL_COVER_RE.test(o.coverUrl) ? o.coverUrl : "",
     olKey: typeof o.olKey === "string" && /^\/works\/OL\d+W$/.test(o.olKey) ? o.olKey : "",
     isbn: typeof o.isbn === "string" && /^[\dX]{10,13}$/i.test(o.isbn) ? o.isbn : "",
+    importBatch: typeof o.importBatch === "string" && /^imp-\d+$/.test(o.importBatch) ? o.importBatch : "",
     format: FORMATS[o.format] ? o.format : "print",
     favorite: !!o.favorite,
     addedAt: Number(o.addedAt) || Date.now(),
@@ -1193,6 +1194,38 @@ dE.addEventListener("click", e => {
 });
 dE.addEventListener("close", () => { clearTimeout(olT); if (olCtl) olCtl.abort(); });
 
+/* ---------- Clearing books in bulk ---------- */
+function lastImport() {
+  const batches = S.books.map(b => b.importBatch).filter(Boolean).sort();
+  const last = batches[batches.length - 1];
+  return last ? S.books.filter(b => b.importBatch === last) : [];
+}
+function askClear(what) {
+  const n = what === "import" ? lastImport().length : S.books.length;
+  if (!n) return;
+  const q = what === "import"
+    ? `Remove the ${n} ${n === 1 ? "book" : "books"} from your last import, with their reviews and reading logs?`
+    : `Delete all ${n} ${n === 1 ? "book" : "books"} in your library, with their reviews and reading logs?`;
+  $("#clear-confirm").innerHTML = `<div class="note" style="margin:14px 0 0"><p style="margin:0 0 10px;color:var(--ink)">${q} This can’t be undone.</p>
+    <div class="row-inline"><button class="btn" type="button" id="clear-keep">Keep them</button>
+    <button class="btn danger" type="button" id="clear-yes" data-what="${what}">${what === "import" ? "Remove import" : "Delete all books"}</button></div></div>`;
+  const yes = $("#clear-yes"); if (yes) yes.focus();
+}
+async function clearBooks(what) {
+  if (CJ.running) { toast("Wait for the cover search to finish first."); return; }
+  const gone = what === "import" ? lastImport() : S.books.slice();
+  if (!gone.length) return;
+  const ids = new Set(gone.map(b => b.id));
+  S.books = S.books.filter(b => !ids.has(b.id));
+  if (S.mode === "local") saveLocalBooks();
+  else if (S.mode === "db") {
+    for (const id of ids) { try { await S.booksCol.doc(id).delete(); } catch (e) { writeError(e); break; } }
+  }
+  CJ.msg = "";
+  refresh();
+  toast(`${what === "import" ? "Removed" : "Deleted"} ${gone.length} ${gone.length === 1 ? "book" : "books"}.`);
+}
+
 /* ---------- Find covers for books that don't have one ---------- */
 // Covers looked up by ISBN are rate-limited by Open Library (about 100 every few minutes),
 // which is why a big import loads some covers and not others. This swaps them for
@@ -1398,6 +1431,11 @@ function renderSettings() {
       <p>Download everything, including reviews and reading logs, as a file you can keep. Use it to move your library to another browser or device.</p>
       <button class="btn" type="button" id="exp-btn">Download backup</button>
       ${S.mode === "local" ? `<p style="margin-top:14px">Your library is saved in this browser. Clearing your browser data will erase it, so download a backup now and then.</p>` : ""}</div>
+    <div class="set-sec"><h2>Clear your library</h2>
+      <p>Remove the books from your last import, or start over with an empty library. You might want to download a backup first.</p>
+      <div class="row-inline">${lastImport().length ? `<button class="btn" type="button" id="undo-imp">Remove last import (${lastImport().length} ${lastImport().length === 1 ? "book" : "books"})</button>` : ""}
+      <button class="btn danger" type="button" id="clear-all" ${S.books.length ? "" : "disabled"}>Delete all books</button></div>
+      <div id="clear-confirm" aria-live="polite"></div></div>
     <p class="muted" style="font-size:.8rem;margin:8px 0 0">BetterReads version ${APP_VERSION}</p>`;
 }
 $("#view-settings").addEventListener("click", e => {
@@ -1409,6 +1447,10 @@ $("#view-settings").addEventListener("click", e => {
   if (t.closest("#acc-reset")) { setPref("accent", ""); renderSettings(); return; }
   if (t.closest("#imp-btn")) { $("#import-file").click(); return; }
   if (t.closest("#cover-btn")) { findCovers(S.books.slice()); return; }
+  if (t.closest("#undo-imp")) { askClear("import"); return; }
+  if (t.closest("#clear-all")) { askClear("all"); return; }
+  if (t.closest("#clear-keep")) { $("#clear-confirm").innerHTML = ""; return; }
+  if (t.closest("#clear-yes")) { clearBooks(t.closest("#clear-yes").dataset.what); return; }
   if (t.closest("#exp-btn")) exportLib();
 });
 $("#view-settings").addEventListener("input", e => {
@@ -1448,6 +1490,8 @@ $("#import-file").addEventListener("change", async e => {
   const ids = new Set(S.books.map(b => b.id));
   const fresh = incoming.filter(b => { const k = (b.title + "|" + b.author).toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 2000);
   fresh.forEach(b => { if (ids.has(b.id)) b.id = newId(); ids.add(b.id); });
+  const batch = "imp-" + Date.now();
+  fresh.forEach(b => { b.importBatch = batch; });
   if (!fresh.length) { if (msg) msg.textContent = incoming.length ? "Everything in that file is already in your library." : "No books found in that file."; return; }
   if (msg) msg.textContent = `Importing ${fresh.length} books…`;
   if (S.mode === "local") { S.books.push(...fresh); saveLocalBooks(); }
