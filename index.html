@@ -419,7 +419,7 @@ const FONTS = {
   friendly:   { name: "Friendly",   stack: '"Nunito", "Trebuchet MS", Verdana, sans-serif', size: 16, note: "Nunito" },
   typewriter: { name: "Typewriter", stack: '"Courier Prime", "Courier New", Courier, monospace', size: 16, note: "Courier Prime" },
 };
-const APP_VERSION = "11"; // shown at the bottom of Settings, so you can tell which version your phone is running
+const APP_VERSION = "12"; // shown at the bottom of Settings, so you can tell which version your phone is running
 const OL_COVER_RE = /^https:\/\/covers\.openlibrary\.org\/b\/(id|isbn)\/[0-9X]+-[SML]\.jpg(\?default=false)?$/;
 const DEFAULT_PREFS = { v: 3, palette: "leather", mode: "light", font: "classic", accent: "", view: "shelf", goal: 24 };
 
@@ -495,6 +495,7 @@ function normalizeBook(o) {
     olKey: typeof o.olKey === "string" && /^\/works\/OL\d+W$/.test(o.olKey) ? o.olKey : "",
     isbn: typeof o.isbn === "string" && /^[\dX]{10,13}$/i.test(o.isbn) ? o.isbn : "",
     importBatch: typeof o.importBatch === "string" && /^imp-\d+$/.test(o.importBatch) ? o.importBatch : "",
+    grId: typeof o.grId === "string" && /^\d{1,12}$/.test(o.grId) ? o.grId : "",
     format: FORMATS[o.format] ? o.format : "print",
     favorite: !!o.favorite,
     addedAt: Number(o.addedAt) || Date.now(),
@@ -1250,6 +1251,17 @@ function coverMsg(text) {
   const el = $("#cover-msg"); if (el) el.textContent = CJ.msg;
   const btn = $("#cover-btn"); if (btn) btn.disabled = CJ.running;
 }
+// Open Library keeps Goodreads IDs on some of its edition records, so a match lands on your exact edition
+const GR_FIELDS = "key,title,author_name,cover_i,edition_count,number_of_pages_median,id_goodreads,editions,editions.key,editions.cover_i,editions.id_goodreads";
+function byGoodreads(docs, id) {
+  for (const d of docs) {
+    if (!d) continue;
+    const eds = d.editions && Array.isArray(d.editions.docs) ? d.editions.docs : [];
+    const ed = eds.find(e => e && strArr(e.id_goodreads, 50).includes(id));
+    if (ed || strArr(d.id_goodreads, 1000).includes(id)) return { doc: d, edCover: ed ? coverId(ed.cover_i) : 0 };
+  }
+  return null;
+}
 function applyCover(b, d) {
   const id = coverId(d.cover_i); if (!id) return false;
   b.coverUrl = olCover(id);
@@ -1272,9 +1284,27 @@ async function findCovers(list) {
   const tick = () => { CJ.done++; coverMsg(); if (Date.now() - shown > 1500) { shown = Date.now(); refresh(); } };
   const rest = [];
   try {
-    // 1. Books with an ISBN: look up 20 at a time
-    const withIsbn = todo.filter(b => b.isbn);
-    todo.filter(b => !b.isbn).forEach(b => rest.push(b));
+    // 1. Books from Goodreads: look up the exact edition by its Goodreads ID, 20 at a time
+    const afterGr = todo.filter(b => !b.grId);
+    const withGr = todo.filter(b => b.grId);
+    for (let i = 0; i < withGr.length; i += 20) {
+      const group = withGr.slice(i, i + 20);
+      let docs = [];
+      try {
+        const q = group.map(b => "id_goodreads:" + b.grId).join(" OR ");
+        const j = await olGet(`${OL}/search.json?q=${encodeURIComponent(q)}&fields=${GR_FIELDS}&limit=100`);
+        docs = Array.isArray(j && j.docs) ? j.docs : [];
+      } catch {}
+      for (const g of group) {
+        const b = getBook(g.id), m = byGoodreads(docs, g.grId);
+        const cid = m ? (m.edCover || coverId(m.doc.cover_i)) : 0;
+        if (b && m && cid && needsCover(b) && applyCover(b, { ...m.doc, cover_i: cid })) { CJ.found++; tick(); } else afterGr.push(g);
+      }
+      await sleep(1100);
+    }
+    // 2. Then ISBNs, 20 at a time
+    const withIsbn = afterGr.filter(b => b.isbn);
+    afterGr.filter(b => !b.isbn).forEach(b => rest.push(b));
     for (let i = 0; i < withIsbn.length; i += 20) {
       const group = withIsbn.slice(i, i + 20);
       let docs = [];
@@ -1290,7 +1320,7 @@ async function findCovers(list) {
       }
       await sleep(1100);
     }
-    // 2. Everything else: search by title and author, and only accept a close match
+    // 3. Everything else: search by title and author, and only accept a close match
     for (const g of rest) {
       const b = getBook(g.id);
       if (!b || !needsCover(b)) { tick(); continue; }
@@ -1532,6 +1562,7 @@ function fromGoodreads(r) {
   const b = normalizeBook({
     id: newId(), title: r.Title, author: r.Author, pages, status,
     isbn: okIsbn, coverUrl: okIsbn ? `https://covers.openlibrary.org/b/isbn/${okIsbn}-M.jpg?default=false` : "",
+    grId: String(r["Book Id"] || "").replace(/\D/g, ""),
     rating: Number(r["My Rating"]) || 0, review, tags,
     format: /kindle|ebook|nook|epub/.test(binding) ? "ebook" : /audio/.test(binding) ? "audio" : "print",
     addedAt: added ? new Date(added + "T12:00:00").getTime() : Date.now(),

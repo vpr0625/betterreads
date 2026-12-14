@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Check your books on Open Library · BetterReads</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400;1,6..72,600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<style>
+:root{
+  --bg:#F3E8D6;--surface:#FBF5EA;--ink:#2B0B10;--muted:#76574F;--accent:#8C1C27;--gold:#B07A1F;--shelf:#5A1A20;
+  --line:color-mix(in srgb,var(--ink) 14%,transparent);
+  --font:"Newsreader",Georgia,"Times New Roman",serif;
+  box-sizing:border-box;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);
+}
+*,*::before,*::after{box-sizing:inherit}
+html,body{background:var(--bg)}
+body{margin:0;color:var(--ink);font-family:var(--font);font-size:17px;line-height:1.55;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+main{max-width:760px;margin:0 auto;padding:28px 20px 60px}
+.mark{display:inline-flex;align-items:center;gap:8px;color:var(--ink);text-decoration:none;font-style:italic;font-weight:600;font-size:1.15rem}
+h1{font-size:2rem;line-height:1.12;font-weight:600;letter-spacing:-.015em;margin:26px 0 8px;max-width:20ch}
+.lede{margin:0 0 26px;color:var(--muted);max-width:58ch}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:9px 16px;border-radius:8px;border:1px solid color-mix(in srgb,var(--ink) 26%,transparent);background:transparent;font-size:.95rem;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.summary{margin:0 0 14px}
+label.check{display:flex;gap:10px;align-items:flex-start;margin:0 0 16px;font-size:.95rem;color:var(--muted)}
+label.check input{margin-top:5px;accent-color:var(--accent);width:18px;height:18px;flex:none}
+.progress{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin:16px 0 6px}
+.progress i{display:block;height:100%;width:0;background:var(--accent);transition:width .3s ease}
+.status{font-size:.92rem;color:var(--muted);margin:0}
+.error{color:#9A1B1B}
+.results{list-style:none;margin:24px 0 0;padding:0;border-top:1px solid var(--line)}
+.results li{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 2px;border-bottom:1px solid var(--line)}
+.thumb{width:38px;aspect-ratio:2/3;border-radius:2px 4px 4px 2px;background:var(--shelf);overflow:hidden;position:relative}
+.thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.t{font-weight:600;line-height:1.25;overflow-wrap:anywhere}
+.a{font-size:.85rem;color:var(--muted)}
+.facts{text-align:right;font-size:.85rem;line-height:1.35;color:var(--muted);white-space:nowrap}
+.facts b{color:var(--ink);font-weight:600}
+.facts .no{color:#9A1B1B}
+.done{margin-top:18px}
+.foot{margin-top:28px;font-size:.82rem;color:var(--muted)}
+.foot a{color:inherit}
+@media (prefers-reduced-motion:reduce){.progress i{transition:none}}
+</style>
+</head>
+<body>
+<main>
+  <a class="mark" href="./">
+    <svg width="26" height="26" viewBox="0 0 30 30" aria-hidden="true"><rect x="3" y="7" width="5" height="19" rx="1" fill="#8C1C27"/><rect x="9" y="4" width="6" height="22" rx="1" fill="#B07A1F"/><rect x="16.5" y="9" width="4.5" height="17" rx="1" fill="#5A1A20"/><rect x="21" y="8" width="5" height="18" rx="1" transform="rotate(10 23.5 17)" fill="#2B0B10" opacity=".75"/><rect x="1" y="26" width="28" height="2.5" rx="1" fill="#2B0B10" opacity=".8"/></svg>
+    BetterReads
+  </a>
+  <h1>Check your books on Open Library</h1>
+  <p class="lede">Pick your Goodreads export. Each book is looked up by its Goodreads ID, then its ISBN, and you get the same file back with three new columns: how many editions Open Library lists, whether it has a cover, and how the book was matched.</p>
+
+  <div class="panel" id="panel">
+    <div class="row"><button class="btn primary" type="button" id="pick">Choose your Goodreads file</button></div>
+    <input type="file" id="file" accept=".csv,text/csv" hidden>
+    <p class="status" id="pick-status" style="margin-top:12px"></p>
+  </div>
+
+  <ul class="results" id="results" aria-live="polite"></ul>
+  <p class="foot">Book details and covers from <a href="https://openlibrary.org" target="_blank" rel="noopener">Open Library</a>. Your file never leaves your phone; only ISBNs, titles and authors are sent to Open Library to look them up.</p>
+</main>
+
+<script>
+(() => {
+"use strict";
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const OL = "https://openlibrary.org";
+const COLS = ["Open Library Editions", "Open Library Cover", "Open Library Match"];
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const isbnOf = v => String(v || "").replace(/[^\dX]/gi, "").toUpperCase();
+const validIsbn = s => /^(\d{9}[\dX]|\d{13})$/.test(s);
+const coverId = v => (Number.isInteger(v) && v > 0 ? v : 0);
+const strArr = (a, n) => Array.isArray(a) ? a.filter(x => typeof x === "string").slice(0, n) : [];
+const cleanTitle = t => String(t || "").replace(/\s*\([^)]*\)\s*$/, "").replace(/\s*:.*$/, "").trim();
+const normT = t => cleanTitle(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+const lastName = a => (a || "").trim().split(/\s+/).pop() || "";
+
+let rows = null, head = null, books = [], fileName = "goodreads_library_export.csv", busy = false;
+
+$("#pick").addEventListener("click", () => { if (!busy) $("#file").click(); });
+$("#file").addEventListener("change", async e => {
+  const f = e.target.files[0]; e.target.value = "";
+  if (!f) return;
+  try {
+    if (!window.Papa) throw new Error("reader");
+    const text = (await f.text()).replace(/^\uFEFF/, "");
+    const parsed = Papa.parse(text, { skipEmptyLines: false }).data;
+    while (parsed.length && parsed[parsed.length - 1].length === 1 && parsed[parsed.length - 1][0] === "") parsed.pop();
+    head = parsed[0] || [];
+    const col = name => head.indexOf(name);
+    if (col("Title") < 0) throw new Error("format");
+    rows = parsed;
+    fileName = f.name || fileName;
+    COLS.forEach(c => { if (col(c) < 0) head.push(c); });
+    books = rows.slice(1).map((r, i) => {
+      while (r.length < head.length) r.push("");
+      const i13 = isbnOf(r[col("ISBN13")]), i10 = isbnOf(r[col("ISBN")]);
+      const gr = String(r[col("Book Id")] || "").replace(/\D/g, "");
+      return { row: r, title: r[col("Title")], author: r[col("Author")] || "", isbns: [i13, i10].filter(validIsbn), grId: /^\d{1,12}$/.test(gr) ? gr : "" };
+    });
+    const withIsbn = books.filter(b => b.isbns.length).length;
+    $("#panel").innerHTML = `
+      <p class="summary"><b>${books.length} ${books.length === 1 ? "book" : "books"}</b> in ${esc(fileName)}. ${withIsbn} ${withIsbn === 1 ? "has" : "have"} an ISBN.</p>
+      <label class="check"><input type="checkbox" id="fallback" checked>
+        <span>For the ${books.length - withIsbn} without an ISBN, look them up by title and author instead. Only close matches count.</span></label>
+      <div class="row"><button class="btn primary" type="button" id="go">Check Open Library</button>
+        <button class="btn" type="button" id="again">Choose a different file</button></div>
+      <div class="progress" hidden><i></i></div>
+      <p class="status" id="status"></p>
+      <div class="done" id="done"></div>`;
+    $("#results").innerHTML = "";
+  } catch (err) {
+    $("#pick-status").innerHTML = `<span class="error">That file couldn’t be read. Choose the CSV from Goodreads’ Export Library, named something like goodreads_library_export.csv.</span>`;
+  }
+});
+
+document.addEventListener("click", e => {
+  if (e.target.closest("#again")) { if (!busy) $("#file").click(); }
+  if (e.target.closest("#go")) run();
+  if (e.target.closest("#save")) save();
+  if (e.target.closest("#share")) share();
+});
+
+async function olGet(url) {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const r = await fetch(url, { headers: { Accept: "application/json" } });
+    if (r.status === 429 || r.status >= 500) { await sleep(4000 * (attempt + 1)); continue; }
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    return r.json();
+  }
+  throw new Error("busy");
+}
+
+function setResult(b, editions, cover, match, coverI) {
+  const c = i => head.indexOf(COLS[i]);
+  b.row[c(0)] = editions ? String(editions) : "";
+  b.row[c(1)] = match === "Not found" || match === "No ISBN" ? "" : (cover ? "Yes" : "No");
+  b.row[c(2)] = match;
+  b.done = true;
+  const li = document.createElement("li");
+  const img = coverI ? `<img src="https://covers.openlibrary.org/b/id/${coverI}-S.jpg" alt="" loading="lazy">` : "";
+  const facts = match === "Not found" || match === "No ISBN"
+    ? `<span class="no">${match === "No ISBN" ? "No ISBN" : "Not found"}</span>`
+    : `<b>${editions || 0}</b> ${editions === 1 ? "edition" : "editions"}<br>${cover ? "Has a cover" : `<span class="no">No cover</span>`}`;
+  li.innerHTML = `<span class="thumb">${img}</span><span><span class="t">${esc(b.title)}</span><br><span class="a">${esc(b.author)}${match === "Title and author" ? ", matched by title" : ""}</span></span><span class="facts">${facts}</span>`;
+  $("#results").appendChild(li);
+}
+
+async function run() {
+  if (busy || !books.length) return;
+  if (navigator.onLine === false) { $("#status").textContent = "You’re offline. Connect to the internet, then try again."; return; }
+  busy = true;
+  const fallback = $("#fallback").checked;
+  $("#go").disabled = true; $("#again").disabled = true; $("#fallback").disabled = true;
+  $(".progress").hidden = false; $("#done").innerHTML = ""; $("#results").innerHTML = "";
+  books.forEach(b => { b.done = false; });
+  let count = 0, failed = false;
+  const tick = () => {
+    count++;
+    $(".progress i").style.width = (count / books.length * 100) + "%";
+    $("#status").textContent = `Checking… ${count} of ${books.length}. Keep this page open.`;
+  };
+  try {
+    // 1. Goodreads ID (the exact edition you shelved), 20 per request
+    const afterGr = books.filter(b => !b.grId);
+    const withGr = books.filter(b => b.grId);
+    for (let i = 0; i < withGr.length; i += 20) {
+      const group = withGr.slice(i, i + 20);
+      const q = group.map(b => "id_goodreads:" + b.grId).join(" OR ");
+      let docs = [];
+      try {
+        const j = await olGet(`${OL}/search.json?q=${encodeURIComponent(q)}&fields=key,title,edition_count,cover_i,id_goodreads,editions,editions.key,editions.cover_i,editions.id_goodreads&limit=100`);
+        docs = Array.isArray(j && j.docs) ? j.docs : [];
+      } catch (err) { if (err.message === "busy") throw err; }
+      for (const b of group) {
+        let hit = null;
+        for (const d of docs) {
+          if (!d) continue;
+          const eds = d.editions && Array.isArray(d.editions.docs) ? d.editions.docs : [];
+          const ed = eds.find(e => e && strArr(e.id_goodreads, 50).includes(b.grId));
+          if (ed || strArr(d.id_goodreads, 1000).includes(b.grId)) { hit = { d, cid: (ed && coverId(ed.cover_i)) || coverId(d.cover_i) }; break; }
+        }
+        if (hit) { setResult(b, Number(hit.d.edition_count) || 0, !!hit.cid, "Goodreads ID", hit.cid); tick(); }
+        else afterGr.push(b);
+      }
+      await sleep(1100);
+    }
+    // 2. ISBN, 20 per request
+    const withIsbn = afterGr.filter(b => b.isbns.length);
+    const later = afterGr.filter(b => !b.isbns.length);
+    for (let i = 0; i < withIsbn.length; i += 20) {
+      const group = withIsbn.slice(i, i + 20);
+      const q = group.map(b => "isbn:" + b.isbns[0]).join(" OR ");
+      const j = await olGet(`${OL}/search.json?q=${encodeURIComponent(q)}&fields=key,title,edition_count,cover_i,isbn&limit=100`);
+      const docs = Array.isArray(j && j.docs) ? j.docs : [];
+      for (const b of group) {
+        const d = docs.find(d => d && Array.isArray(d.isbn) && b.isbns.some(x => d.isbn.includes(x)));
+        if (d) { setResult(b, Number(d.edition_count) || 0, !!coverId(d.cover_i), "ISBN", coverId(d.cover_i)); tick(); }
+        else later.push(b);
+      }
+      await sleep(1100);
+    }
+    // 3. Books without an ISBN (or not found by it): title and author
+    for (const b of later) {
+      if (!fallback) { setResult(b, 0, false, b.isbns.length ? "Not found" : "No ISBN", 0); tick(); continue; }
+      const title = cleanTitle(b.title), want = normT(title), last = normT(lastName(b.author));
+      let d = null;
+      if (want) {
+        const j = await olGet(`${OL}/search.json?title=${encodeURIComponent(title)}${b.author ? `&author=${encodeURIComponent(b.author)}` : ""}&fields=key,title,author_name,edition_count,cover_i&limit=5`);
+        const docs = Array.isArray(j && j.docs) ? j.docs : [];
+        d = docs.find(d => {
+          if (!d || typeof d.title !== "string") return false;
+          const t = normT(d.title);
+          return t && (t === want || t.startsWith(want) || want.startsWith(t)) && (!last || strArr(d.author_name, 10).some(n => normT(n).includes(last)));
+        }) || null;
+        await sleep(1100);
+      }
+      if (d) setResult(b, Number(d.edition_count) || 0, !!coverId(d.cover_i), "Title and author", coverId(d.cover_i));
+      else setResult(b, 0, false, "Not found", 0);
+      tick();
+    }
+  } catch (err) {
+    failed = true;
+  }
+  busy = false;
+  $("#go").disabled = false; $("#again").disabled = false; $("#fallback").disabled = false;
+  const checked = books.filter(b => b.done);
+  const how = b => b.row[head.indexOf(COLS[2])];
+  const found = checked.filter(b => ["Goodreads ID", "ISBN", "Title and author"].includes(how(b)));
+  const by = m => found.filter(b => how(b) === m).length;
+  const covers = found.filter(b => b.row[head.indexOf(COLS[1])] === "Yes").length;
+  $("#status").innerHTML = failed
+    ? `<span class="error">Open Library stopped answering after ${checked.length} of ${books.length} books. Check your connection and tap Check Open Library to try again. You can also download what’s done so far.</span>`
+    : `Done. Open Library knows ${found.length} of your ${books.length} books: ${by("Goodreads ID")} by Goodreads ID, ${by("ISBN")} by ISBN and ${by("Title and author")} by title and author. ${covers} of those have a cover.`;
+  if (checked.length) {
+    const canShare = !!(navigator.canShare && window.File && navigator.canShare({ files: [new File(["x"], "x.csv", { type: "text/csv" })] }));
+    $("#done").innerHTML = `<div class="row"><button class="btn primary" type="button" id="save">Download updated file</button>${canShare ? `<button class="btn" type="button" id="share">Save to Files or share</button>` : ""}</div>`;
+  }
+}
+
+function csvText() { return Papa.unparse(rows, { newline: "\n" }) + "\n"; }
+function outName() { return fileName.replace(/\.csv$/i, "") + "_open_library.csv"; }
+function save() {
+  const url = URL.createObjectURL(new Blob([csvText()], { type: "text/csv;charset=utf-8" }));
+  const a = document.createElement("a"); a.href = url; a.download = outName();
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+async function share() {
+  try { await navigator.share({ files: [new File([csvText()], outName(), { type: "text/csv" })] }); } catch {}
+}
+})();
+</script>
+</body>
+</html>
