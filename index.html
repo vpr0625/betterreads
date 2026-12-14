@@ -41,8 +41,7 @@ try { var bp = JSON.parse(localStorage.getItem("br-prefs") || "{}"); if (bp && b
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#24050A;--surface:#330910;--ink:#F5E6CB;--muted:#C49C8E;--accent:#E4B34E;--on-accent:#24050A;--accent2:#F2C66D;--shelf:#6B2329;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#24050A;--surface:#330910;--ink:#F5E6CB;--muted:#C49C8E;--accent:#E4B34E;--on-accent:#24050A;--accent2:#F2C66D;--shelf:#6B2329;color-scheme:dark}
 *,*::before,*::after{box-sizing:inherit}
-:root{--side-w:236px}
-html,body{background:linear-gradient(to right,var(--surface) 0 var(--side-w),var(--line) var(--side-w) calc(var(--side-w) + 1px),transparent calc(var(--side-w) + 1px)) var(--bg)}
+html,body{background:var(--bg)}
 :root.standalone{--top-safe:calc(env(safe-area-inset-top,0px) + 34px)}
 html{scroll-padding-top:var(--top-safe)}
 body{margin:0;min-height:100vh;color:var(--ink);font-family:var(--font);font-size:var(--base);line-height:1.55;-webkit-font-smoothing:antialiased}
@@ -67,40 +66,36 @@ img{max-width:100%}
 .btn.quiet{border-color:transparent}
 .btn:disabled{opacity:.5;cursor:default}
 
-/* Layout: side navigation */
-body::before{content:"";position:fixed;inset:0 0 auto;height:var(--top-safe);z-index:10;background:linear-gradient(to right,var(--surface) 0 var(--side-w),var(--line) var(--side-w) calc(var(--side-w) + 1px),transparent calc(var(--side-w) + 1px)) var(--bg)}
-.app{display:grid;grid-template-columns:var(--side-w) minmax(0,1fr);min-height:100%}
-.side{background:var(--surface);box-shadow:1px 0 0 var(--line);position:sticky;top:var(--top-safe);align-self:start;height:calc(100dvh - var(--top-safe) - env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:20px;padding:24px 14px;z-index:1;overflow-y:auto}
+/* Layout: on every screen, a menu button opens the sections in a panel that slides in from the left */
+body::before{content:"";position:fixed;inset:0 0 auto;height:var(--top-safe);z-index:10;background:var(--bg)}
+.app{min-height:100%}
+.side{position:fixed;top:0;bottom:0;left:0;width:min(300px,82vw);z-index:40;display:flex;flex-direction:column;gap:18px;
+  padding:calc(var(--top-safe) + 18px) 14px calc(env(safe-area-inset-bottom,0px) + 18px);overflow-y:auto;background:var(--surface);
+  transform:translateX(-105%);visibility:hidden;transition:transform .25s ease,visibility 0s linear .25s}
+.menu-open .side{transform:none;visibility:visible;transition:transform .25s ease;box-shadow:12px 0 40px -18px rgba(0,0,0,.45)}
 .side .mark{padding:0 8px}
-.side-add{width:100%}
+.side-add{display:none}
 nav.tabs{display:flex;flex-direction:column;gap:2px}
-nav.tabs button{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;padding:10px 12px;border-radius:8px;text-align:left;color:var(--muted);font-size:1rem;line-height:1.2}
+nav.tabs button{display:flex;align-items:center;gap:14px;width:100%;border:0;background:none;padding:12px;border-radius:8px;text-align:left;color:var(--muted);font-size:1.02rem;line-height:1.2}
 nav.tabs button svg{flex:none}
 nav.tabs button:hover{background:var(--wash);color:var(--ink)}
 nav.tabs button[aria-selected="true"]{background:color-mix(in srgb,var(--accent) 15%,transparent);color:var(--ink);font-weight:600}
 nav.tabs button[aria-selected="true"] svg{color:var(--accent)}
 nav.tabs .short{display:none}
-.topbar{display:none}
-main{max-width:1080px;padding:30px 40px 80px}
-/* Phones: the sections move to a tab bar along the bottom, so the page gets the full width */
+.topbar{display:flex;align-items:center;gap:10px;max-width:1080px;margin:0 auto;padding:22px 40px 0}
+.topbar .mark{margin-right:auto}
+.menu-btn{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;margin-left:-8px;border:0;border-radius:8px;background:none;color:var(--ink)}
+.menu-btn:hover{background:var(--wash)}
+.scrim{position:fixed;inset:0;z-index:35;background:rgba(20,6,9,.42);opacity:0;pointer-events:none;transition:opacity .25s ease}
+.menu-open .scrim{opacity:1;pointer-events:auto}
+.menu-open body{overflow:hidden}
+@media (prefers-reduced-motion:reduce){.side,.menu-open .side,.scrim{transition:none}}
+main{max-width:1080px;margin:0 auto;padding:26px 40px 80px}
 @media (max-width:760px){
-  html,body{background:var(--bg)}
-  body::before{background:var(--bg)}
-  .app{grid-template-columns:minmax(0,1fr)}
-  .side{position:fixed;top:auto;left:0;right:0;bottom:0;height:auto;align-self:auto;z-index:30;overflow:visible;
-    padding:6px 8px max(env(safe-area-inset-bottom,0px),8px);gap:0;box-shadow:0 -1px 0 var(--line),0 -6px 18px -12px rgba(0,0,0,.25)}
-  .side .mark,.side-add{display:none}
-  nav.tabs{flex-direction:row;gap:4px}
-  nav.tabs button{flex:1 1 0;min-width:0;flex-direction:column;gap:4px;padding:7px 2px 5px;font-size:11px;text-align:center;border-radius:10px}
-  nav.tabs button:hover{background:none}
-  nav.tabs button[aria-selected="true"]{background:none;color:var(--accent)}
-  nav.tabs .full{display:none}
-  nav.tabs .short{display:inline}
-  #toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
-  .topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px 0}
+  .topbar{gap:8px;padding:14px 16px 0}
   .topbar .mark b{font-size:1.3rem}
   .topbar .btn{padding:7px 11px;font-size:.88rem}
-  main{padding:18px 16px calc(100px + env(safe-area-inset-bottom,0px))}
+  main{padding:18px 16px calc(60px + env(safe-area-inset-bottom,0px))}
   #view-settings .palettes,#view-settings .fonts{grid-template-columns:repeat(2,minmax(0,1fr))}
   #view-settings .pal .pv{height:60px}
 }
@@ -327,7 +322,8 @@ dialog[open]{display:flex;flex-direction:column}
 </head>
 <body>
 <div class="app">
-  <aside class="side">
+  <div class="scrim" id="scrim"></div>
+  <aside class="side" id="side-nav">
   <a class="mark" href="#library" aria-label="BetterReads home">
     <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="3" y="7" width="5" height="19" rx="1" fill="var(--accent)"/><rect x="9" y="4" width="6" height="22" rx="1" fill="var(--accent2)"/><rect x="16.5" y="9" width="4.5" height="17" rx="1" fill="var(--shelf)"/><rect x="21" y="8" width="5" height="18" rx="1" transform="rotate(10 23.5 17)" fill="var(--ink)" opacity=".75"/><rect x="1" y="26" width="28" height="2.5" rx="1" fill="var(--ink)" opacity=".8"/></svg>
     <b>BetterReads</b>
@@ -342,6 +338,9 @@ dialog[open]{display:flex;flex-direction:column}
   </aside>
   <div class="content">
   <header class="topbar">
+    <button class="menu-btn" type="button" id="menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="side-nav">
+      <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M3 6h16M3 11h16M3 16h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
   <a class="mark" href="#library" aria-label="BetterReads home">
     <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="3" y="7" width="5" height="19" rx="1" fill="var(--accent)"/><rect x="9" y="4" width="6" height="22" rx="1" fill="var(--accent2)"/><rect x="16.5" y="9" width="4.5" height="17" rx="1" fill="var(--shelf)"/><rect x="21" y="8" width="5" height="18" rx="1" transform="rotate(10 23.5 17)" fill="var(--ink)" opacity=".75"/><rect x="1" y="26" width="28" height="2.5" rx="1" fill="var(--ink)" opacity=".8"/></svg>
     <b>BetterReads</b>
@@ -415,7 +414,7 @@ const FONTS = {
   friendly:   { name: "Friendly",   stack: '"Nunito", "Trebuchet MS", Verdana, sans-serif', size: 16, note: "Nunito" },
   typewriter: { name: "Typewriter", stack: '"Courier Prime", "Courier New", Courier, monospace', size: 16, note: "Courier Prime" },
 };
-const APP_VERSION = "7"; // shown at the bottom of Settings, so you can tell which version your phone is running
+const APP_VERSION = "9"; // shown at the bottom of Settings, so you can tell which version your phone is running
 const OL_COVER_RE = /^https:\/\/covers\.openlibrary\.org\/b\/(id|isbn)\/[0-9X]+-[SML]\.jpg(\?default=false)?$/;
 const DEFAULT_PREFS = { v: 3, palette: "leather", mode: "light", font: "classic", accent: "", view: "shelf", goal: 24 };
 
@@ -1414,7 +1413,20 @@ function refresh(fromSnapshot) {
   }
 }
 
-$("nav.tabs").addEventListener("click", e => { const b = e.target.closest("[data-view]"); if (b) show(b.dataset.view); });
+$("nav.tabs").addEventListener("click", e => { const b = e.target.closest("[data-view]"); if (b) { show(b.dataset.view); setMenu(false); } });
+const phoneMQ = matchMedia("(max-width:760px)");
+function setMenu(open) {
+  const btn = $("#menu-btn");
+  document.documentElement.classList.toggle("menu-open", open);
+  btn.setAttribute("aria-expanded", String(open));
+  btn.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+  if (open) { const cur = $('nav.tabs [aria-selected="true"]'); if (cur) cur.focus(); }
+  else if ($("#side-nav").contains(document.activeElement)) btn.focus();
+}
+$("#menu-btn").addEventListener("click", () => setMenu(!document.documentElement.classList.contains("menu-open")));
+$("#scrim").addEventListener("click", () => setMenu(false));
+document.addEventListener("keydown", e => { if (e.key === "Escape" && document.documentElement.classList.contains("menu-open")) setMenu(false); });
+phoneMQ.addEventListener("change", () => setMenu(false));
 $$(".add-btn").forEach(b => b.addEventListener("click", () => openEdit(null)));
 $("#q").addEventListener("input", e => { S.q = e.target.value; renderLibrary(); });
 $("#sort").addEventListener("change", e => { S.sort = e.target.value; renderLibrary(); });
@@ -1433,7 +1445,7 @@ document.querySelector("main").addEventListener("submit", e => {
   const b = getBook(f.dataset.log); const v = f.querySelector("input").value;
   if (b && v !== "") logProgress(b, v);
 });
-$$(".mark").forEach(m => m.addEventListener("click", e => { e.preventDefault(); show("library"); }));
+$$(".mark").forEach(m => m.addEventListener("click", e => { e.preventDefault(); show("library"); setMenu(false); }));
 window.addEventListener("hashchange", () => { const h = safeHash(); if (["library","reading","stats","settings"].includes(h) && h !== S.view) show(h); });
 
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
