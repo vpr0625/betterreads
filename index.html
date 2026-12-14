@@ -1,0 +1,1444 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BetterReads</title>
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="48x48" href="favicon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="BetterReads">
+<meta property="og:title" content="BetterReads">
+<meta property="og:description" content="Your personal library: track what you read, rate and review books, and see your reading stats.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="BetterReads">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="description" content="Your personal library: track what you read, rate and review books, and see your reading stats.">
+<meta name="theme-color" id="theme-color" content="#F3E8D6">
+<script>try { if (navigator.standalone || (window.matchMedia && matchMedia("(display-mode: standalone)").matches)) document.documentElement.classList.add("standalone"); } catch (e) {}
+try { var bp = JSON.parse(localStorage.getItem("br-prefs") || "{}"); if (bp && bp.mode === "dark") document.documentElement.setAttribute("data-theme", "dark"); } catch (e) {}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400;1,6..72,600&family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Instrument+Sans:wght@400;600&family=Courier+Prime:wght@400;700&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<style>
+:root{
+  box-sizing:border-box;
+  --top-safe:calc(env(safe-area-inset-top,0px) + min(env(safe-area-inset-top,0px),36px));
+  padding-top:var(--top-safe);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg:#F3E8D6;--surface:#FBF5EA;--ink:#2B0B10;--muted:#76574F;--accent:#8C1C27;--on-accent:#fff;--accent2:#B07A1F;--shelf:#5A1A20;
+  --line:color-mix(in srgb,var(--ink) 14%,transparent);
+  --line-strong:color-mix(in srgb,var(--ink) 26%,transparent);
+  --wash:color-mix(in srgb,var(--ink) 5%,transparent);
+  --font:"Newsreader",Georgia,"Times New Roman",serif;
+  --base:17px;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#24050A;--surface:#330910;--ink:#F5E6CB;--muted:#C49C8E;--accent:#E4B34E;--on-accent:#24050A;--accent2:#F2C66D;--shelf:#6B2329;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#24050A;--surface:#330910;--ink:#F5E6CB;--muted:#C49C8E;--accent:#E4B34E;--on-accent:#24050A;--accent2:#F2C66D;--shelf:#6B2329;color-scheme:dark}
+*,*::before,*::after{box-sizing:inherit}
+:root{--side-w:236px}
+@media (max-width:760px){:root{--side-w:70px}}
+html,body{background:linear-gradient(to right,var(--surface) 0 var(--side-w),var(--line) var(--side-w) calc(var(--side-w) + 1px),transparent calc(var(--side-w) + 1px)) var(--bg)}
+:root.standalone{--top-safe:calc(env(safe-area-inset-top,0px) + 34px)}
+html{scroll-padding-top:var(--top-safe)}
+body{margin:0;min-height:100vh;color:var(--ink);font-family:var(--font);font-size:var(--base);line-height:1.55;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+img{max-width:100%}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.muted{color:var(--muted)}
+
+/* Header */
+.mark{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink)}
+.mark svg{flex:none}
+.mark b{font-size:1.65rem;font-style:italic;font-weight:600;letter-spacing:-.01em;line-height:1}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line-strong);background:transparent;padding:8px 14px;border-radius:8px;font-size:.92rem;line-height:1.2;min-height:38px}
+.btn:hover{background:var(--wash)}
+.btn.primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.btn.primary:hover{filter:brightness(1.07);background:var(--accent)}
+.btn.danger{color:#B3261E;border-color:color-mix(in srgb,#B3261E 45%,transparent)}
+:root[data-theme="dark"] .btn.danger{color:#F2A49C}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btn.danger{color:#F2A49C}}
+.btn.quiet{border-color:transparent}
+.btn:disabled{opacity:.5;cursor:default}
+
+/* Layout: side navigation */
+body::before{content:"";position:fixed;inset:0 0 auto;height:var(--top-safe);z-index:10;background:linear-gradient(to right,var(--surface) 0 var(--side-w),var(--line) var(--side-w) calc(var(--side-w) + 1px),transparent calc(var(--side-w) + 1px)) var(--bg)}
+.app{display:grid;grid-template-columns:var(--side-w) minmax(0,1fr);min-height:100%}
+.side{background:var(--surface);box-shadow:1px 0 0 var(--line);position:sticky;top:var(--top-safe);align-self:start;height:calc(100dvh - var(--top-safe) - env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:20px;padding:24px 14px;z-index:1;overflow-y:auto}
+.side .mark{padding:0 8px}
+.side-add{width:100%}
+nav.tabs{display:flex;flex-direction:column;gap:2px}
+nav.tabs button{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;padding:10px 12px;border-radius:8px;text-align:left;color:var(--muted);font-size:1rem;line-height:1.2}
+nav.tabs button svg{flex:none}
+nav.tabs button:hover{background:var(--wash);color:var(--ink)}
+nav.tabs button[aria-selected="true"]{background:color-mix(in srgb,var(--accent) 15%,transparent);color:var(--ink);font-weight:600}
+nav.tabs button[aria-selected="true"] svg{color:var(--accent)}
+nav.tabs .short{display:none}
+.topbar{display:none}
+main{max-width:1080px;padding:30px 40px 80px}
+@media (max-width:760px){
+  .side{padding:14px 5px;gap:0}
+  .side .mark,.side-add{display:none}
+  nav.tabs{gap:4px}
+  nav.tabs button{flex-direction:column;gap:5px;padding:10px 2px;font-size:11px;text-align:center}
+  nav.tabs .full{display:none}
+  nav.tabs .short{display:inline}
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px 0}
+  .topbar .mark b{font-size:1.3rem}
+  .topbar .btn{padding:7px 11px;font-size:.88rem}
+  main{padding:18px 16px 80px}
+  #view-settings .palettes,#view-settings .fonts{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #view-settings .pal .pv{height:60px}
+}
+.view[hidden]{display:none}
+h1{font-size:2.1rem;line-height:1.1;font-weight:600;letter-spacing:-.015em;margin:6px 0 4px}
+h2{font-size:1.3rem;line-height:1.25;font-weight:600;margin:0 0 10px}
+h3{font-size:1.05rem;margin:0 0 8px;font-weight:600}
+.lede{margin:0 0 22px;color:var(--muted);max-width:62ch}
+.note{border-left:3px solid var(--accent2);padding:6px 12px;margin:0 0 18px;background:var(--wash);font-size:.92rem}
+
+/* Toolbar */
+.toolbar[hidden],.chips[hidden]{display:none}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:18px}
+.search{flex:1 1 220px;min-width:0;position:relative}
+.search input{width:100%;padding:9px 12px 9px 36px;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface);min-height:40px}
+.search svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--muted)}
+select{border:1px solid var(--line-strong);border-radius:8px;background:var(--surface);padding:8px 10px;min-height:40px}
+.seg{display:inline-flex;border:1px solid var(--line-strong);border-radius:8px;overflow:hidden;background:var(--surface)}
+.seg button{border:0;background:none;padding:8px 12px;font-size:.9rem;min-height:38px;color:var(--muted)}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 20px}
+.chip{border:1px solid var(--line);background:transparent;border-radius:999px;padding:5px 12px;font-size:.88rem;color:var(--muted)}
+.chip[aria-pressed="true"]{border-color:var(--ink);color:var(--ink);background:var(--wash)}
+.chip .n{opacity:.7;margin-left:4px}
+
+/* Shelf: the memorable bit */
+.shelves{position:relative}
+.shelf{margin-bottom:30px}
+.spines{display:flex;align-items:flex-end;gap:3px;padding:0 14px;min-height:60px}
+.board{height:14px;border-radius:2px;background:var(--shelf);box-shadow:inset 0 2px 0 color-mix(in srgb,#fff 18%,transparent),0 8px 10px -6px rgba(0,0,0,.35)}
+.spine{position:relative;flex:none;border:0;padding:14px 0 22px;border-radius:3px 3px 1px 1px;background:var(--c);color:var(--fg);display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:8px;
+  box-shadow:inset -4px 0 0 rgba(0,0,0,.16),inset 3px 0 0 rgba(255,255,255,.10),0 1px 0 rgba(0,0,0,.2);transform-origin:bottom center;transition:transform .18s ease}
+.spine::before,.spine::after{content:"";position:absolute;left:4px;right:6px;height:2px;background:currentColor;opacity:.28}
+.spine::before{top:6px}.spine::after{bottom:5px}
+.spine:hover{transform:translateY(-6px)}
+/* Title and author run side by side, both ending at the bottom of the spine */
+.sp-text{writing-mode:vertical-rl;text-align:end;flex:1 1 auto;min-height:0;max-width:100%;overflow:hidden}
+.sp-t,.sp-a{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.05}
+.sp-t{font-weight:600;font-size:13px;letter-spacing:.01em}
+.sp-a{font-size:10.5px;opacity:.85;margin-block-start:4px}
+.ribbon{position:absolute;top:0;right:6px;width:7px;height:26px;background:linear-gradient(90deg,var(--accent2),color-mix(in srgb,var(--accent2) 82%,#000));clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%);z-index:1}
+.spine.is-reading{padding-top:34px}
+.sp-prog{position:absolute;left:6px;right:8px;bottom:12px;height:3px;border-radius:2px;background:color-mix(in srgb,currentColor 22%,transparent);overflow:hidden}
+.sp-prog i{display:block;height:100%;background:var(--accent2)}
+.linkish{border:0;background:none;padding:0;font:inherit;color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.empty-shelf{padding:24px 0 18px;color:var(--muted);max-width:52ch}
+
+/* Grid */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:26px 20px}
+.cc{border:0;background:none;padding:0;text-align:left;display:flex;flex-direction:column;gap:8px}
+.cover{aspect-ratio:2/3;width:100%;border-radius:3px 6px 6px 3px;overflow:hidden;position:relative;box-shadow:0 1px 2px rgba(0,0,0,.18),0 10px 18px -12px rgba(0,0,0,.45)}
+.cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+/* Open Library search */
+.ol-box{margin:0 0 20px;padding:14px;border:1px solid var(--line);border-radius:10px;background:var(--wash)}
+.ol-row{display:flex;gap:8px}
+.ol-row input{flex:1;min-width:0}
+.ol-list{list-style:none;margin:10px 0 0;padding:0;max-height:340px;overflow-y:auto;border-top:1px solid var(--line)}
+.ol-item{display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;padding:10px 4px;align-items:center}
+.ol-item:hover{background:var(--wash)}
+.ol-thumb{width:40px;aspect-ratio:2/3;border-radius:2px;background:var(--line);overflow:hidden;display:block;position:relative}
+.ol-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.ol-info{display:flex;flex-direction:column;min-width:0;font-size:.88rem;line-height:1.3;gap:1px}
+.ol-info b{font-size:.98rem;overflow-wrap:anywhere}
+.ol-msg{margin:10px 0 0;font-size:.9rem;color:var(--muted)}
+.ol-picked{margin-top:10px;font-size:.92rem;display:flex;flex-direction:column;gap:10px}
+.ol-picked-row{display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;align-items:center}
+.ol-credit{font-size:.78rem;color:var(--muted);margin:8px 0 0}
+.ol-credit a,.meta a{color:inherit;text-underline-offset:2px}
+.or-line{font-size:.85rem;color:var(--muted);margin:0 0 12px}
+.gen{position:absolute;inset:0;background:var(--c);color:var(--fg);padding:14% 12% 10%;display:flex;flex-direction:column;justify-content:space-between}
+.gen::before{content:"";position:absolute;inset:6%;border:1px solid currentColor;opacity:.35;pointer-events:none}
+.gen::after{content:"";position:absolute;left:0;top:0;bottom:0;width:7%;background:rgba(0,0,0,.14)}
+.g-t{font-weight:600;font-size:clamp(14px,1.05em,22px);line-height:1.12;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden;position:relative}
+.g-a{font-style:italic;font-size:.82em;opacity:.9;position:relative}
+.cc-t{font-weight:600;line-height:1.25;font-size:.95rem;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cc-a{color:var(--muted);font-size:.86rem;line-height:1.3}
+.bar{height:4px;border-radius:2px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent)}
+
+/* List */
+.list{border-top:1px solid var(--line)}
+.lr{display:grid;grid-template-columns:44px 1fr auto;gap:14px;align-items:center;width:100%;border:0;border-bottom:1px solid var(--line);background:none;padding:12px 4px;text-align:left}
+.lr:hover{background:var(--wash)}
+.lr .cover{width:44px;font-size:7px}
+.lr-t{font-weight:600;line-height:1.25}
+.lr-a{color:var(--muted);font-size:.88rem}
+.lr-r{text-align:right;font-size:.85rem;color:var(--muted);display:flex;flex-direction:column;align-items:flex-end;gap:4px;min-width:96px}
+.lr-r .bar{width:96px}
+
+/* Stars */
+.stars{display:inline-flex;gap:1px;line-height:1;font-size:.95rem;letter-spacing:0}
+.star{color:var(--line-strong)}
+.star.full{color:var(--accent2)}
+.star.half{background:linear-gradient(90deg,var(--accent2) 50%,var(--line-strong) 50%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.rate{display:inline-flex;align-items:center;gap:2px}
+.rate button{border:0;background:none;padding:2px;font-size:1.7rem;line-height:1}
+
+/* Reading now */
+.rn{display:grid;grid-template-columns:92px 1fr;gap:20px;padding:20px 0;border-bottom:1px solid var(--line)}
+.rn:first-of-type{border-top:1px solid var(--line)}
+.rn .cover{width:92px;font-size:10px;cursor:pointer}
+.rn h2{margin:0;font-size:1.25rem}
+.rn h2 button{border:0;background:none;padding:0;text-align:left;font-weight:600}
+.rn h2 button:hover{text-decoration:underline;text-underline-offset:3px}
+.big-bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin:12px 0 6px;max-width:520px}
+.big-bar i{display:block;height:100%;background:var(--accent);transition:width .4s ease}
+.log{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.log label{font-size:.92rem;color:var(--muted)}
+.log input{width:90px;padding:7px 9px;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface);min-height:38px}
+.up-next{display:flex;gap:18px;overflow-x:auto;padding:6px 2px 10px}
+.up-next .un{flex:none;width:118px;display:flex;flex-direction:column;gap:6px}
+.up-next .cover{font-size:9px;cursor:pointer}
+.up-next .un-t{font-size:.88rem;font-weight:600;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+section.block{margin-top:40px}
+
+/* Stats */
+.goal-line{font-size:1.45rem;line-height:1.35;max-width:46ch;margin:4px 0 18px}
+#goal-shelves{margin-bottom:6px}
+.goal-shelf{margin-bottom:18px}
+.goal-shelf .spines{gap:3px;padding:0 10px;min-height:0}
+.gs{width:14px;height:58px;border-radius:2px 2px 1px 1px;background:var(--c);box-shadow:inset -2px 0 0 rgba(0,0,0,.16)}
+.gs.empty{background:transparent;border:1px dashed var(--line-strong);border-bottom:0}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:36px 40px;margin-top:34px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:18px;margin:30px 0 0;padding:18px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.facts div{font-size:.9rem;color:var(--muted)}
+.facts b{display:block;font-size:1.5rem;color:var(--ink);font-weight:600;line-height:1.2}
+svg.chart{width:100%;height:auto;display:block;overflow:visible}
+svg.chart .lbl{fill:var(--muted);font-size:10.5px;font-family:var(--font)}
+svg.chart .val{fill:var(--ink);font-size:11px;font-family:var(--font)}
+svg.chart rect.b{fill:var(--accent)}
+svg.chart rect.now{fill:var(--accent2)}
+svg.chart line{stroke:var(--line)}
+.hb{display:grid;grid-template-columns:84px 1fr 28px;gap:10px;align-items:center;font-size:.88rem;margin-bottom:6px}
+.hb .track{height:10px;background:var(--line);border-radius:5px;overflow:hidden}
+.hb .track i{display:block;height:100%;background:var(--accent2)}
+ol.authors{margin:0;padding-left:1.3em}
+ol.authors li{padding:3px 0}
+
+/* Settings */
+.set-sec{padding:26px 0;border-top:1px solid var(--line)}
+.set-sec:first-of-type{border-top:0;padding-top:4px}
+.set-sec p{margin:0 0 14px;color:var(--muted);max-width:60ch;font-size:.95rem}
+.palettes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.pal{border:1px solid var(--line-strong);border-radius:10px;padding:0;overflow:hidden;background:none;text-align:left}
+.pal[aria-pressed="true"]{outline:2px solid var(--ink);outline-offset:2px}
+.pal .pv{height:74px;display:flex;align-items:flex-end;gap:3px;padding:0 12px;position:relative}
+.pal .pv i{display:block;width:12px;border-radius:2px 2px 0 0}
+.pal .pv::after{content:"";position:absolute;left:0;right:0;bottom:0;height:6px}
+.pal .pn{display:block;padding:8px 12px;font-size:.9rem;border-top:1px solid var(--line)}
+.fonts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.fopt{border:1px solid var(--line-strong);border-radius:10px;background:none;padding:12px 14px;text-align:left}
+.fopt[aria-pressed="true"]{outline:2px solid var(--ink);outline-offset:2px}
+.fopt b{display:block;font-size:1.3rem;font-weight:600;line-height:1.2}
+.fopt span{font-size:.82rem;color:var(--muted)}
+.row-inline{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+input[type=color]{width:46px;height:38px;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface);padding:3px}
+input.num{width:96px;padding:8px 10px;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface);min-height:38px}
+
+/* Dialogs */
+dialog{border:0;padding:0;border-radius:14px;background:var(--surface);color:var(--ink);width:min(760px,calc(100vw - 20px));max-height:calc(100dvh - 20px - var(--top-safe) - env(safe-area-inset-bottom,0px));box-shadow:0 24px 60px -20px rgba(0,0,0,.5)}
+dialog::backdrop{background:rgba(10,14,13,.5)}
+dialog[open]{display:flex;flex-direction:column}
+.dlg-head{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--line)}
+.dlg-head h2{margin:0;font-size:1.1rem}
+.dlg-body{overflow-y:auto;overflow-x:hidden;padding:20px;flex:1;min-width:0}
+.dlg-foot{display:flex;gap:10px;justify-content:flex-end;padding:12px 18px;border-top:1px solid var(--line);flex-wrap:wrap;align-items:center}
+.x{border:0;background:none;width:38px;height:38px;border-radius:8px;font-size:1.4rem;line-height:1;color:var(--muted)}
+.x:hover{background:var(--wash)}
+.detail{display:grid;grid-template-columns:160px minmax(0,1fr);gap:24px}
+.detail>*,.two>*,.edit-layout>*{min-width:0}
+.detail .cover{width:160px;font-size:15px}
+.detail h2.title{font-size:1.65rem;line-height:1.15;margin:0 0 4px}
+.detail .by{font-style:italic;color:var(--muted);margin:0 0 10px}
+.meta{font-size:.88rem;color:var(--muted);display:flex;flex-wrap:wrap;gap:6px 14px;margin-bottom:16px}
+.tag{border:1px solid var(--line);border-radius:999px;padding:1px 9px;font-size:.8rem}
+.field{display:flex;flex-direction:column;gap:5px;margin-bottom:14px;min-width:0}
+/* iPhone date inputs ignore width:100% unless their native styling is reset */
+.field input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;text-align:left}
+.field input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
+.field input[type=date]::-webkit-calendar-picker-indicator{opacity:.6}
+.field>span{font-size:.85rem;color:var(--muted)}
+.field input,.field select,.field textarea{padding:9px 11px;border:1px solid var(--line-strong);border-radius:8px;background:var(--bg);min-height:40px;width:100%}
+.field textarea{min-height:140px;resize:vertical;line-height:1.55}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.d-sec{padding:16px 0;border-top:1px solid var(--line)}
+.history{list-style:none;margin:0;padding:0;font-size:.9rem}
+.history li{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px dashed var(--line)}
+.history li:last-child{border-bottom:0}
+.swatches{display:flex;flex-wrap:wrap;gap:8px}
+.sw{width:32px;height:32px;border-radius:50%;border:2px solid transparent;background:var(--c);padding:0;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+.sw[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 3px var(--surface)}
+.edit-layout{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:22px}
+.edit-layout .cover{width:150px;font-size:14px}
+.fav{border:1px solid var(--line-strong);background:none;border-radius:8px;padding:7px 12px;min-height:38px;font-size:.9rem}
+.fav[aria-pressed="true"]{border-color:var(--accent2);color:var(--ink);background:color-mix(in srgb,var(--accent2) 18%,transparent)}
+.saved-msg{font-size:.85rem;color:var(--muted)}
+.confirm{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-right:auto;font-size:.92rem}
+
+#toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:calc(18px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:.92rem;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:50;max-width:calc(100vw - 32px)}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.loading{padding:40px 0;color:var(--muted)}
+
+@media (max-width:640px){
+  h1{font-size:1.7rem}
+  .detail{grid-template-columns:minmax(0,1fr)}
+  .detail .cover{width:120px}
+  .edit-layout{grid-template-columns:minmax(0,1fr)}
+  .edit-layout .cover{width:110px;order:-1}
+  .rn{grid-template-columns:70px 1fr;gap:14px}
+  .rn .cover{width:70px;font-size:8px}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:20px 14px}
+  .lr-r{min-width:72px}.lr-r .bar{width:72px}
+  .two{grid-template-columns:minmax(0,1fr)}
+  .status-seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);width:100%}
+  .status-seg button{background:var(--surface)}
+  .status-seg button+button{border-left:0}
+  .goal-line{font-size:1.2rem}
+  .facts{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+<style id="palette-css"></style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+  <a class="mark" href="#library" aria-label="BetterReads home">
+    <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="3" y="7" width="5" height="19" rx="1" fill="var(--accent)"/><rect x="9" y="4" width="6" height="22" rx="1" fill="var(--accent2)"/><rect x="16.5" y="9" width="4.5" height="17" rx="1" fill="var(--shelf)"/><rect x="21" y="8" width="5" height="18" rx="1" transform="rotate(10 23.5 17)" fill="var(--ink)" opacity=".75"/><rect x="1" y="26" width="28" height="2.5" rx="1" fill="var(--ink)" opacity=".8"/></svg>
+    <b>BetterReads</b>
+  </a>
+    <button class="btn primary add-btn side-add" type="button"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1v12M1 7h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> Add a book</button>
+    <nav class="tabs" role="tablist" aria-label="Sections" aria-orientation="vertical">
+      <button role="tab" data-view="library" aria-selected="true" aria-label="Library"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="4" height="16" rx="1"/><rect x="8.5" y="6" width="4" height="14" rx="1"/><path d="M14.5 7.2l3.6-1 3 12.6-3.6 1z"/></svg><span class="full">Library</span><span class="short" aria-hidden="true">Library</span></button>
+      <button role="tab" data-view="reading" aria-selected="false" aria-label="Reading now"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3 5v13c4-.5 7 0 9 1.5 2-1.5 5-2 9-1.5V5c-4-.5-7 0-9 1.5z"/><path d="M12 6.5v13"/></svg><span class="full">Reading now</span><span class="short" aria-hidden="true">Reading</span></button>
+      <button role="tab" data-view="stats" aria-selected="false" aria-label="Stats"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 20h16"/><path d="M7 16v-5M12 16V6M17 16v-8"/></svg><span class="full">Stats</span><span class="short" aria-hidden="true">Stats</span></button>
+      <button role="tab" data-view="settings" aria-selected="false" aria-label="Settings"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span class="full">Settings</span><span class="short" aria-hidden="true">Settings</span></button>
+    </nav>
+  </aside>
+  <div class="content">
+  <header class="topbar">
+  <a class="mark" href="#library" aria-label="BetterReads home">
+    <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="3" y="7" width="5" height="19" rx="1" fill="var(--accent)"/><rect x="9" y="4" width="6" height="22" rx="1" fill="var(--accent2)"/><rect x="16.5" y="9" width="4.5" height="17" rx="1" fill="var(--shelf)"/><rect x="21" y="8" width="5" height="18" rx="1" transform="rotate(10 23.5 17)" fill="var(--ink)" opacity=".75"/><rect x="1" y="26" width="28" height="2.5" rx="1" fill="var(--ink)" opacity=".8"/></svg>
+    <b>BetterReads</b>
+  </a>
+    <button class="btn primary add-btn" type="button"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1v12M1 7h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> Add a book</button>
+  </header>
+<main>
+  <div id="conn-note"></div>
+
+  <section class="view" id="view-library">
+    <h1>Your library</h1>
+    <p class="lede" id="lib-summary">Opening your library…</p>
+    <div class="toolbar">
+      <div class="search">
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M11 11l3.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <input id="q" type="search" placeholder="Search titles, authors, tags" aria-label="Search your library">
+      </div>
+      <select id="sort" aria-label="Sort by">
+        <option value="added">Recently added</option>
+        <option value="title">Title</option>
+        <option value="author">Author</option>
+        <option value="rating">Your rating</option>
+        <option value="progress">Progress</option>
+        <option value="finished">Date finished</option>
+      </select>
+      <div class="seg" id="view-toggle" role="group" aria-label="Layout">
+        <button type="button" data-v="shelf">Shelf</button>
+        <button type="button" data-v="grid">Covers</button>
+        <button type="button" data-v="list">List</button>
+      </div>
+    </div>
+    <div class="chips" id="chips" role="group" aria-label="Filter"></div>
+    <div id="lib-results"></div>
+  </section>
+
+  <section class="view" id="view-reading" hidden></section>
+  <section class="view" id="view-stats" hidden></section>
+  <section class="view" id="view-settings" hidden></section>
+</main>
+  </div>
+</div>
+
+<dialog id="dlg-detail" aria-labelledby="d-title"></dialog>
+<dialog id="dlg-edit" aria-labelledby="e-title"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<input type="file" id="cover-file" accept="image/*" hidden>
+<input type="file" id="import-file" accept=".csv,.json,text/csv,application/json" hidden>
+
+<script>
+(() => {
+"use strict";
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+const STATUS = { want: "Want to read", reading: "Reading", finished: "Finished", dnf: "Didn’t finish" };
+const FORMATS = { print: "Print", ebook: "E-book", audio: "Audiobook" };
+const CLOTH = ["#7A1B24","#C9962E","#2F5D50","#7A2E4A","#2D3E8C","#B08A3E","#3C3F41","#8E4B32","#5B7A99","#A3B18A","#D8C7A4","#6A4C93","#C44536","#E9D8A6","#264653","#E9A23B","#9DB4C0","#4F6D3A"];
+const PALETTES = {
+  leather:  { name: "Leatherbound", light: {bg:"#F3E8D6",surface:"#FBF5EA",ink:"#2B0B10",muted:"#76574F",accent:"#8C1C27",accent2:"#B07A1F",shelf:"#5A1A20"}, dark: {bg:"#24050A",surface:"#330910",ink:"#F5E6CB",muted:"#C49C8E",accent:"#E4B34E",accent2:"#F2C66D",shelf:"#6B2329"} },
+  room:     { name: "Reading room", light: {bg:"#E9ECE4",surface:"#F6F7F2",ink:"#1E2B27",muted:"#5E6B65",accent:"#2F5D50",accent2:"#A8823A",shelf:"#6B4F36"}, dark: {bg:"#141B19",surface:"#1C2522",ink:"#E3E8E0",muted:"#95A39C",accent:"#7FB8A4",accent2:"#D4AE62",shelf:"#3D2E22"} },
+  midnight: { name: "Midnight",     light: {bg:"#E7EAF2",surface:"#F5F6FA",ink:"#18203A",muted:"#5A6380",accent:"#2D3E8C",accent2:"#C98A1E",shelf:"#4A3F5C"}, dark: {bg:"#0F1424",surface:"#171E33",ink:"#E2E6F3",muted:"#8E98B8",accent:"#93A6F0",accent2:"#F0B54A",shelf:"#463C66"} },
+  rosewood: { name: "Rosewood",     light: {bg:"#F1E8EA",surface:"#FAF5F6",ink:"#2E1A22",muted:"#77606A",accent:"#7A2E4A",accent2:"#3F7A6E",shelf:"#5C3A2E"}, dark: {bg:"#1B1216",surface:"#251A1F",ink:"#F0E3E7",muted:"#B29AA4",accent:"#E58FAE",accent2:"#7CC4B4",shelf:"#3A251D"} },
+  seaside:  { name: "Seaside",      light: {bg:"#E4EEF0",surface:"#F3F8F9",ink:"#12303A",muted:"#557079",accent:"#1D6F86",accent2:"#D49A12",shelf:"#8A6E4B"}, dark: {bg:"#0E1C21",surface:"#15272E",ink:"#DDEEF1",muted:"#86A5AE",accent:"#6CC3D9",accent2:"#F2C14E",shelf:"#3B3023"} },
+  paper:    { name: "Paper & ink",  light: {bg:"#ECECEA",surface:"#FAFAF8",ink:"#1A1A1A",muted:"#666664",accent:"#1A1A1A",accent2:"#8A8A86",shelf:"#3A3A38"}, dark: {bg:"#121212",surface:"#1C1C1C",ink:"#EAEAEA",muted:"#9A9A9A",accent:"#EAEAEA",accent2:"#8C8C8C",shelf:"#2E2E2E"} },
+};
+const FONTS = {
+  classic:    { name: "Classic",    stack: '"Newsreader", Georgia, "Times New Roman", serif', size: 17, note: "Newsreader" },
+  garamond:   { name: "Old-style",  stack: '"EB Garamond", Garamond, Georgia, serif', size: 18.5, note: "EB Garamond" },
+  modern:     { name: "Modern",     stack: '"Instrument Sans", "Helvetica Neue", Arial, sans-serif', size: 16, note: "Instrument Sans" },
+  friendly:   { name: "Friendly",   stack: '"Nunito", "Trebuchet MS", Verdana, sans-serif', size: 16, note: "Nunito" },
+  typewriter: { name: "Typewriter", stack: '"Courier Prime", "Courier New", Courier, monospace', size: 16, note: "Courier Prime" },
+};
+const APP_VERSION = "6"; // shown at the bottom of Settings, so you can tell which version your phone is running
+const OL_COVER_RE = /^https:\/\/covers\.openlibrary\.org\/b\/(id|isbn)\/[0-9X]+-[SML]\.jpg(\?default=false)?$/;
+const DEFAULT_PREFS = { v: 3, palette: "leather", mode: "light", font: "classic", accent: "", view: "shelf", goal: 24 };
+
+const CAN_STORE = (() => { try { localStorage.setItem("__br", "1"); localStorage.removeItem("__br"); return true; } catch { return false; } })();
+function migratePrefs(saved) {
+  const p = { ...DEFAULT_PREFS, ...(saved && typeof saved === "object" ? saved : {}) };
+  if (!saved || !saved.v) { if (p.palette === "room") p.palette = "leather"; }
+  if (p.mode !== "dark") p.mode = "light";
+  p.v = 3;
+  return p;
+}
+const LS = {
+  get(k) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+};
+
+const S = {
+  books: [], prefs: migratePrefs(LS.get("br-prefs")),
+  mode: "loading", ready: false, confirmed: false,
+  db: null, uid: null, booksCol: null, prefsRef: null, downloads: null,
+  view: "library", filter: "all", sort: "added", q: "",
+  openId: null, editId: null, editDraft: null,
+};
+S.libView = S.prefs.view;
+
+/* ---------- helpers ---------- */
+const pad2 = n => String(n).padStart(2, "0");
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`; };
+const thisYear = () => new Date().getFullYear();
+function fmtDate(s) {
+  if (!s) return "";
+  const [y, m, d] = s.split("-").map(Number);
+  const dt = new Date(y, m - 1, d);
+  return dt.toLocaleDateString(undefined, { month: "short", day: "numeric", ...(y !== thisYear() ? { year: "numeric" } : {}) });
+}
+const str = (v, max) => typeof v === "string" ? v.slice(0, max) : (typeof v === "number" ? String(v).slice(0, max) : "");
+const int = (v, lo, hi) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : 0; };
+const dateStr = v => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : "";
+const hex = v => typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v);
+const pickColor = () => CLOTH[Math.floor(Math.random() * CLOTH.length)];
+function lum(h) {
+  const c = [1,3,5].map(i => parseInt(h.slice(i, i+2), 16) / 255).map(v => v <= .03928 ? v/12.92 : Math.pow((v+.055)/1.055, 2.4));
+  return .2126*c[0] + .7152*c[1] + .0722*c[2];
+}
+const fgFor = h => lum(h) > .33 ? "rgba(20,22,24,.86)" : "#FFFFFF";
+function hash(s) { let h = 2166136261; for (const ch of s) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return Math.abs(h); }
+const maxOf = b => b.pages > 0 ? b.pages : 100;
+const pct = b => Math.max(0, Math.min(1, (b.currentPage || 0) / maxOf(b)));
+function newId() {
+  if (S.booksCol) { try { return S.booksCol.doc().id; } catch {} }
+  return "b" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+}
+const getBook = id => S.books.find(b => b.id === id);
+
+function normalizeBook(o) {
+  o = o || {};
+  const pages = int(o.pages, 0, 20000);
+  const sessions = Array.isArray(o.sessions) ? o.sessions
+    .filter(s => s && dateStr(s.d)).map(s => ({ d: s.d, from: int(s.from, 0, 20000), to: int(s.to, 0, 20000) })).slice(-400) : [];
+  return {
+    id: typeof o.id === "string" && /^[A-Za-z0-9_\-]{1,80}$/.test(o.id) ? o.id : newId(),
+    title: str(o.title, 300).trim() || "Untitled",
+    author: str(o.author, 200).trim(),
+    pages,
+    status: STATUS[o.status] ? o.status : "want",
+    currentPage: int(o.currentPage, 0, pages > 0 ? pages : 100),
+    rating: Math.max(0, Math.min(5, Math.round((Number(o.rating) || 0) * 2) / 2)),
+    review: str(o.review, 20000),
+    tags: Array.isArray(o.tags) ? o.tags.map(t => str(t, 40).trim()).filter(Boolean).slice(0, 12) : [],
+    color: hex(o.color) ? o.color : pickColor(),
+    cover: typeof o.cover === "string" && /^data:image\/(jpeg|png|webp);base64,/.test(o.cover) && o.cover.length < 220000 ? o.cover : "",
+    coverUrl: typeof o.coverUrl === "string" && OL_COVER_RE.test(o.coverUrl) ? o.coverUrl : "",
+    olKey: typeof o.olKey === "string" && /^\/works\/OL\d+W$/.test(o.olKey) ? o.olKey : "",
+    isbn: typeof o.isbn === "string" && /^[\dX]{10,13}$/i.test(o.isbn) ? o.isbn : "",
+    format: FORMATS[o.format] ? o.format : "print",
+    favorite: !!o.favorite,
+    addedAt: Number(o.addedAt) || Date.now(),
+    startedAt: dateStr(o.startedAt),
+    finishedAt: dateStr(o.finishedAt),
+    sessions,
+  };
+}
+
+let toastT;
+function toast(msg) {
+  const t = $("#toast"); t.textContent = msg; t.classList.add("on");
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), 3200);
+}
+
+/* ---------- appearance ---------- */
+function tokenCSS(t, accentOverride) {
+  const accent = accentOverride || t.accent;
+  return `--bg:${t.bg};--surface:${t.surface};--ink:${t.ink};--muted:${t.muted};--accent:${accent};--on-accent:${lum(accent) > .33 ? (lum(t.bg) < .05 ? t.bg : "#15191B") : "#FFFFFF"};--accent2:${t.accent2};--shelf:${t.shelf};`;
+}
+function applyPrefs() {
+  const p = S.prefs;
+  const pal = PALETTES[p.palette] || PALETTES.leather;
+  const acc = hex(p.accent) ? p.accent : "";
+  const L = tokenCSS(pal.light, acc), D = tokenCSS(pal.dark, acc);
+  $("#palette-css").textContent =
+    `:root{${L}}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){${D}color-scheme:dark}}:root[data-theme="dark"]{${D}color-scheme:dark}`;
+  const root = document.documentElement;
+  root.dataset.theme = p.mode === "dark" ? "dark" : "light";
+  const tc = document.getElementById("theme-color");
+  if (tc) tc.setAttribute("content", p.mode === "dark" ? pal.dark.bg : pal.light.bg);
+  const f = FONTS[p.font] || FONTS.classic;
+  root.style.setProperty("--font", f.stack);
+  root.style.setProperty("--base", f.size + "px");
+}
+
+/* ---------- persistence ---------- */
+const pending = new Map(), running = new Set();
+function enqueue(key, ref, data) {
+  pending.set(key, { ref, data });
+  if (!running.has(key)) flush(key);
+}
+async function flush(key) {
+  running.add(key);
+  while (pending.has(key)) {
+    const { ref, data } = pending.get(key); pending.delete(key);
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try { data === null ? await ref.delete() : await ref.set(data); break; }
+      catch (e) {
+        if (e && e.code === "unavailable" && attempt === 0) { await new Promise(r => setTimeout(r, 600 + Math.random() * 900)); continue; }
+        writeError(e); break;
+      }
+    }
+  }
+  running.delete(key);
+}
+function writeError(e) {
+  const c = e && e.code;
+  if (c === "quota_exceeded") toast("Your library storage is full. Delete a few books or covers to make room.");
+  else if (c === "resource_exhausted") toast("Too many changes at once. Wait a moment and try again.");
+  else toast("That change didn’t save. Check your connection and try again.");
+}
+function saveLocalBooks() { LS.set("br-books", S.books); }
+function persist(b) {
+  if (S.mode === "local") return saveLocalBooks();
+  if (S.mode === "db") { const { id, ...rest } = b; enqueue(id, S.booksCol.doc(id), JSON.parse(JSON.stringify(rest))); }
+}
+function removeBook(id) {
+  S.books = S.books.filter(b => b.id !== id);
+  if (S.mode === "local") saveLocalBooks();
+  else if (S.mode === "db") enqueue(id, S.booksCol.doc(id), null);
+  refresh();
+}
+let prefsT = null;
+function savePrefs() {
+  LS.set("br-prefs", S.prefs);
+  clearTimeout(prefsT);
+  prefsT = setTimeout(() => {
+    prefsT = null;
+    if (S.mode === "db" && S.prefsRef) enqueue("__prefs", S.prefsRef, { ...S.prefs });
+  }, 450);
+}
+function setPref(k, v) { S.prefs[k] = v; applyPrefs(); savePrefs(); }
+
+async function connect() {
+  let db = null, user = null;
+  const loadNote = setTimeout(() => { if (!S.confirmed) setNote("Still connecting to your saved library. It will appear here as soon as it loads."); }, 10000);
+  let hasUse = false; try { hasUse = !!(window.claude && typeof window.claude.use === "function"); } catch {}
+  if (hasUse) {
+    claude.use("downloads").then(d => { S.downloads = d; if (S.view === "settings") renderSettings(); }).catch(() => {});
+    try { [db, user] = await Promise.all([claude.use("db"), claude.use("user")]); } catch {}
+  }
+  let uid = null;
+  if (user) { try { uid = await user.id(); } catch {} }
+  if (db && uid) {
+    S.mode = "db"; S.db = db; S.uid = uid;
+    S.booksCol = db.doc(`data/users/${uid}/library`).collection("books");
+    S.prefsRef = db.doc(`data/users/${uid}/prefs`);
+    S.booksCol.onSnapshot(snap => {
+      S.books = snap.docs.map(d => normalizeBook({ ...JSON.parse(JSON.stringify(d.data() || {})), id: d.id }));
+      S.ready = true;
+      if (!snap.metadata.fromCache && !S.confirmed) { S.confirmed = true; clearTimeout(loadNote); setNote(""); }
+      refresh(true);
+    }, err => {
+      clearTimeout(loadNote); S.ready = true; S.confirmed = true;
+      setNote("Your saved library can’t be reached right now. Reload the page later to try again.");
+      refresh();
+    });
+    S.prefsRef.onSnapshot(snap => {
+      if (!snap.exists || prefsT) return;
+      S.prefs = migratePrefs(JSON.parse(JSON.stringify(snap.data() || {})));
+      LS.set("br-prefs", S.prefs); applyPrefs();
+      if (!S.prefsLoaded) { S.prefsLoaded = true; S.libView = S.prefs.view; if (S.view === "library") renderLibrary(); }
+      if (S.view === "settings" && !$("#view-settings").contains(document.activeElement)) renderSettings();
+    }, () => {});
+  } else {
+    clearTimeout(loadNote);
+    S.mode = "local";
+    S.books = (LS.get("br-books") || []).map(normalizeBook);
+    S.ready = S.confirmed = true;
+    setNote(CAN_STORE ? "" : "This preview can’t save your books, so anything you add disappears when you close it. Open index.html in a web browser to keep your library.");
+    refresh();
+  }
+}
+function setNote(t) { const n = $("#conn-note"); n.innerHTML = t ? `<p class="note">${esc(t)}</p>` : ""; }
+
+/* ---------- rendering bits ---------- */
+function starsHTML(r) {
+  let h = `<span class="stars" aria-label="${r ? r + " out of 5 stars" : "Not rated"}">`;
+  for (let i = 1; i <= 5; i++) h += `<span class="star ${r >= i ? "full" : r >= i - .5 ? "half" : ""}" aria-hidden="true">★</span>`;
+  return h + "</span>";
+}
+function coverHTML(b) {
+  const gen = `<div class="gen" style="--c:${b.color};--fg:${fgFor(b.color)}"><span class="g-t">${esc(b.title)}</span><span class="g-a">${esc(b.author)}</span></div>`;
+  const src = b.cover || (b.coverUrl && OL_COVER_RE.test(b.coverUrl) ? b.coverUrl : "");
+  // The generated cover sits underneath, so it shows if a downloaded cover fails to load
+  return `<div class="cover" aria-hidden="true">${gen}${src ? `<img src="${esc(src)}" alt="" loading="lazy">` : ""}</div>`;
+}
+document.addEventListener("error", e => {
+  const t = e.target;
+  if (t && t.tagName === "IMG" && t.closest(".cover, .ol-thumb")) t.remove();
+}, true);
+function progressText(b) {
+  if (b.pages > 0) return `Page ${b.currentPage} of ${b.pages}`;
+  return `${b.currentPage}%`;
+}
+
+/* ---------- library ---------- */
+function filtered() {
+  const q = S.q.trim().toLowerCase();
+  let list = S.books.filter(b => {
+    if (S.filter === "fav" ? !b.favorite : (S.filter !== "all" && b.status !== S.filter)) return false;
+    if (!q) return true;
+    return (b.title + " " + b.author + " " + b.tags.join(" ")).toLowerCase().includes(q);
+  });
+  const by = {
+    added: (a, b) => b.addedAt - a.addedAt,
+    title: (a, b) => a.title.localeCompare(b.title),
+    author: (a, b) => lastName(a.author).localeCompare(lastName(b.author)) || a.title.localeCompare(b.title),
+    rating: (a, b) => b.rating - a.rating || a.title.localeCompare(b.title),
+    progress: (a, b) => pct(b) - pct(a),
+    finished: (a, b) => (b.finishedAt || "").localeCompare(a.finishedAt || ""),
+  }[S.sort];
+  return list.sort(by);
+}
+const lastName = a => (a || "").trim().split(/\s+/).pop() || "";
+
+function renderChips() {
+  const counts = { all: S.books.length, reading: 0, want: 0, finished: 0, dnf: 0, fav: 0 };
+  S.books.forEach(b => { counts[b.status]++; if (b.favorite) counts.fav++; });
+  const items = [["all","All"],["reading","Reading"],["want","Want to read"],["finished","Finished"],["dnf","Didn’t finish"],["fav","Favorites"]];
+  $("#chips").innerHTML = items.map(([k, l]) =>
+    `<button class="chip" type="button" data-f="${k}" aria-pressed="${S.filter === k}">${l}<span class="n">${counts[k]}</span></button>`).join("");
+}
+function renderSummary() {
+  const el = $("#lib-summary");
+  if (!S.ready || (!S.confirmed && !S.books.length)) { el.textContent = "Opening your library…"; return; }
+  const n = S.books.length;
+  if (!n) { el.textContent = "Every great library starts with one book."; return; }
+  const reading = S.books.filter(b => b.status === "reading").length;
+  const fin = S.books.filter(b => b.finishedAt && b.finishedAt.startsWith(String(thisYear()))).length;
+  el.textContent = `${n} ${n === 1 ? "book" : "books"} on your shelves, ${reading} in progress, and ${fin} finished this year.`;
+}
+function renderLibrary() {
+  renderSummary(); renderChips();
+  $$("#view-toggle button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === S.libView)));
+  const out = $("#lib-results");
+  const hasBooks = S.books.length > 0;
+  $("#view-library .toolbar").hidden = !hasBooks; $("#chips").hidden = !hasBooks;
+  if (!S.ready || (!S.confirmed && !S.books.length)) { out.innerHTML = `<p class="loading">Opening your library…</p>`; return; }
+  if (!S.books.length) {
+    out.innerHTML = `<div class="shelves"><div class="shelf"><div class="spines"></div><div class="board"></div></div></div>
+      <div class="empty-shelf"><p>Your shelf is empty. Add the book you’re reading right now, or bring your whole Goodreads library over from <button class="linkish" type="button" data-go="settings">Settings</button>.</p>
+      <button class="btn primary" type="button" data-act="add">Add your first book</button></div>`;
+    return;
+  }
+  const list = filtered();
+  if (!list.length) { out.innerHTML = `<p class="loading">No books match. Try a different search or filter.</p>`; return; }
+  if (S.libView === "grid") {
+    out.innerHTML = `<div class="grid">${list.map(b => `
+      <button class="cc" type="button" data-open="${b.id}" aria-label="${esc(b.title)}${b.author ? " by " + esc(b.author) : ""}">
+        ${coverHTML(b)}
+        <span class="cc-t">${esc(b.title)}</span>
+        <span class="cc-a">${esc(b.author)}</span>
+        ${b.status === "reading" ? `<span class="bar"><i style="width:${pct(b)*100}%"></i></span>` : b.rating ? starsHTML(b.rating) : `<span class="cc-a">${STATUS[b.status]}</span>`}
+      </button>`).join("")}</div>`;
+  } else if (S.libView === "list") {
+    out.innerHTML = `<div class="list">${list.map(b => `
+      <button class="lr" type="button" data-open="${b.id}">
+        ${coverHTML(b)}
+        <span><span class="lr-t">${esc(b.title)}</span><br><span class="lr-a">${esc(b.author) || "Unknown author"}</span></span>
+        <span class="lr-r">${STATUS[b.status]}${b.status === "reading" ? `<span class="bar"><i style="width:${pct(b)*100}%"></i></span>` : b.rating ? starsHTML(b.rating) : ""}</span>
+      </button>`).join("")}</div>`;
+  } else {
+    renderShelf(list, out);
+  }
+}
+function spineDims(b) {
+  const w = 34 + Math.round(Math.min(b.pages || 280, 900) / 900 * 26);
+  const h = 178 + (hash(b.id + b.title) % 6) * 10;
+  return [w, h];
+}
+let lastShelfW = 0;
+function renderShelf(list, out) {
+  const W = (out.clientWidth || 700) - 28;
+  lastShelfW = out.clientWidth;
+  const rows = []; let row = [], used = 0;
+  for (const b of list) {
+    const [w] = spineDims(b);
+    if (row.length && used + w > W) { rows.push(row); row = []; used = 0; }
+    row.push(b); used += w + 3;
+  }
+  if (row.length) rows.push(row);
+  out.innerHTML = `<div class="shelves">${rows.map(r => `<div class="shelf"><div class="spines">${r.map(b => {
+    const [w, h] = spineDims(b);
+    const label = `${b.title}${b.author ? " by " + b.author : ""}, ${STATUS[b.status]}${b.status === "reading" ? " " + Math.round(pct(b)*100) + "%" : ""}`;
+    return `<button class="spine${b.status === "reading" ? " is-reading" : ""}" type="button" data-open="${b.id}" style="--c:${b.color};--fg:${fgFor(b.color)};width:${w}px;height:${h}px" aria-label="${esc(label)}" title="${esc(b.title)}">
+      ${b.status === "reading" ? `<span class="ribbon"></span>` : ""}<span class="sp-prog"><i style="width:${pct(b) > 0 ? Math.max(pct(b)*100, 4) : 0}%"></i></span>
+      <span class="sp-text"><span class="sp-t">${esc(b.title)}</span>${b.author ? `<span class="sp-a">${esc(b.author)}</span>` : ""}</span></button>`;
+  }).join("")}</div><div class="board"></div></div>`).join("")}</div>`;
+}
+const ro = new ResizeObserver(() => {
+  const out = $("#lib-results");
+  if (S.view === "library" && S.libView === "shelf" && Math.abs(out.clientWidth - lastShelfW) > 30 && S.books.length) renderLibrary();
+});
+ro.observe($("#lib-results"));
+
+/* ---------- reading now ---------- */
+function renderReading() {
+  const el = $("#view-reading");
+  if (!S.ready || (!S.confirmed && !S.books.length)) { el.innerHTML = `<h1>Reading now</h1><p class="loading">Opening your library…</p>`; return; }
+  const reading = S.books.filter(b => b.status === "reading").sort((a, b) => lastRead(b).localeCompare(lastRead(a)));
+  const want = S.books.filter(b => b.status === "want").sort((a, b) => b.addedAt - a.addedAt).slice(0, 12);
+  const streak = calcStreak();
+  let h = `<h1>Reading now</h1><p class="lede">${reading.length
+    ? `${reading.length === 1 ? "One book" : reading.length + " books"} on the go.${streak > 1 ? ` You’ve read ${streak} days in a row.` : ""}`
+    : "Nothing on the go right now."}</p>`;
+  if (reading.length) {
+    h += reading.map(b => `
+      <article class="rn">
+        <div data-open="${b.id}">${coverHTML(b)}</div>
+        <div>
+          <h2><button type="button" data-open="${b.id}">${esc(b.title)}</button></h2>
+          <div class="muted">${esc(b.author)}</div>
+          <div class="big-bar"><i style="width:${pct(b)*100}%"></i></div>
+          <div class="muted" style="font-size:.9rem">${progressText(b)}${b.pages > 0 ? `, ${Math.round(pct(b)*100)}%` : ""}${lastRead(b) ? `. Last read ${fmtDate(lastRead(b))}` : ""}</div>
+          <form class="log" data-log="${b.id}">
+            <label for="lg-${b.id}">${b.pages > 0 ? "I’m on page" : "I’m at"}</label>
+            <input id="lg-${b.id}" type="number" inputmode="numeric" min="0" max="${maxOf(b)}" value="${b.currentPage || ""}" placeholder="${b.pages > 0 ? "page" : "%"}">
+            ${b.pages > 0 ? "" : `<span class="muted">%</span>`}
+            <button class="btn primary" type="submit">Update progress</button>
+          </form>
+        </div>
+      </article>`).join("");
+  } else {
+    h += `<p>${want.length ? "Start one from your want-to-read pile below." : "Add a book you’re reading to start tracking progress."}</p>
+      ${want.length ? "" : `<button class="btn primary" type="button" data-act="add">Add a book</button>`}`;
+  }
+  if (want.length) {
+    h += `<section class="block"><h2>Up next</h2><div class="up-next">${want.map(b => `
+      <div class="un"><div data-open="${b.id}">${coverHTML(b)}</div><span class="un-t">${esc(b.title)}</span>
+      <button class="btn" type="button" data-start="${b.id}">Start reading</button></div>`).join("")}</div></section>`;
+  }
+  el.innerHTML = h;
+}
+const lastRead = b => (b.sessions.length ? b.sessions[b.sessions.length - 1].d : "");
+function calcStreak() {
+  const days = new Set(); S.books.forEach(b => b.sessions.forEach(s => days.add(s.d)));
+  const d = new Date(); let n = 0;
+  const key = x => `${x.getFullYear()}-${pad2(x.getMonth()+1)}-${pad2(x.getDate())}`;
+  if (!days.has(key(d))) d.setDate(d.getDate() - 1);
+  while (days.has(key(d))) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+
+/* ---------- actions on books ---------- */
+function logProgress(b, v) {
+  const max = maxOf(b);
+  v = int(v, 0, max);
+  const prev = b.currentPage || 0;
+  if (v === prev) { toast("That’s where you already are."); return; }
+  const t = today(); const last = b.sessions[b.sessions.length - 1];
+  if (last && last.d === t) last.to = v; else b.sessions.push({ d: t, from: prev, to: v });
+  if (b.sessions.length > 400) b.sessions = b.sessions.slice(-400);
+  b.currentPage = v;
+  if (v >= max) {
+    b.status = "finished"; b.finishedAt = b.finishedAt || t; b.startedAt = b.startedAt || (b.sessions[0] && b.sessions[0].d) || t;
+    toast(`Finished “${b.title}”. Nice work. Leave a review while it’s fresh.`);
+  } else {
+    if (b.status !== "reading") { b.status = "reading"; b.startedAt = b.startedAt || t; }
+    toast(v > prev ? `Progress saved: +${v - prev}${b.pages > 0 ? " pages" : "%"}.` : "Progress updated.");
+  }
+  persist(b); refresh();
+}
+function setStatus(b, s) {
+  if (b.status === s) return;
+  const t = today();
+  b.status = s;
+  if (s === "reading") { b.startedAt = b.startedAt || t; b.finishedAt = ""; if (b.currentPage >= maxOf(b)) b.currentPage = 0; }
+  if (s === "finished") { b.finishedAt = b.finishedAt || t; b.startedAt = b.startedAt || t; b.currentPage = maxOf(b); }
+  if (s === "want") { b.finishedAt = ""; }
+  persist(b); refresh();
+}
+
+/* ---------- detail dialog ---------- */
+const dD = $("#dlg-detail");
+function openDetail(id) {
+  const b = getBook(id); if (!b) return;
+  S.openId = id;
+  dD.innerHTML = `
+    <div class="dlg-head"><h2 id="d-title" class="sr">Book details</h2><span class="muted" style="font-size:.9rem" id="d-status-line"></span><button class="x" type="button" data-close aria-label="Close">×</button></div>
+    <div class="dlg-body">
+      <div class="detail">
+        <div id="d-cover"></div>
+        <div>
+          <div id="d-head"></div>
+          <div id="d-live"></div>
+          <div class="d-sec">
+            <h3><label for="d-review">Your review</label></h3>
+            <div class="field"><textarea id="d-review" placeholder="What stayed with you? Favorite lines, characters, how it made you feel…"></textarea></div>
+            <div class="row-inline"><button class="btn primary" type="button" id="d-save-review">Save review</button><span class="saved-msg" id="d-review-msg"></span></div>
+          </div>
+          <div class="d-sec" id="d-history"></div>
+        </div>
+      </div>
+    </div>
+    <div class="dlg-foot" id="d-foot">
+      <button class="btn" type="button" id="d-edit">Edit details</button>
+      <button class="btn danger" type="button" id="d-del">Delete</button>
+    </div>`;
+  $("#d-review", dD).value = b.review;
+  renderDetailLive();
+  if (!dD.open) dD.showModal();
+  $("#d-review", dD).addEventListener("input", () => { $("#d-review-msg").textContent = "Unsaved changes"; });
+}
+function renderDetailLive() {
+  const b = getBook(S.openId); if (!b) { dD.close(); return; }
+  $("#d-cover", dD).innerHTML = coverHTML(b);
+  $("#d-status-line", dD).textContent = STATUS[b.status];
+  $("#d-head", dD).innerHTML = `
+    <h2 class="title">${esc(b.title)}</h2>
+    <p class="by">${b.author ? "by " + esc(b.author) : "Unknown author"}</p>
+    <div class="meta">${b.pages ? `<span>${b.pages} pages</span>` : ""}<span>${FORMATS[b.format]}</span>${b.isbn ? `<span>ISBN ${esc(b.isbn)}</span>` : ""}${b.olKey ? `<a href="https://openlibrary.org${esc(b.olKey)}" target="_blank" rel="noopener">View on Open Library</a>` : ""}
+      ${b.startedAt ? `<span>Started ${fmtDate(b.startedAt)}</span>` : ""}${b.finishedAt ? `<span>Finished ${fmtDate(b.finishedAt)}</span>` : ""}
+      ${b.tags.map(t => `<span class="tag">${esc(t)}</span>`).join("")}</div>`;
+  const max = maxOf(b);
+  $("#d-live", dD).innerHTML = `
+    <div class="seg status-seg" role="group" aria-label="Status">
+      ${Object.entries(STATUS).map(([k, l]) => `<button type="button" data-status="${k}" aria-pressed="${b.status === k}">${l}</button>`).join("")}
+    </div>
+    ${b.status !== "want" ? `<div class="d-sec" style="margin-top:16px">
+      <h3>Progress</h3>
+      <div class="big-bar"><i style="width:${pct(b)*100}%"></i></div>
+      <div class="muted" style="font-size:.9rem">${progressText(b)}${b.pages > 0 ? `, ${Math.round(pct(b)*100)}%` : ""}</div>
+      ${b.status === "reading" ? `<form class="log" id="d-log">
+        <label for="d-page">${b.pages > 0 ? "I’m on page" : "I’m at"}</label>
+        <input id="d-page" type="number" inputmode="numeric" min="0" max="${max}" value="${b.currentPage || ""}">${b.pages > 0 ? "" : `<span class="muted">%</span>`}
+        <button class="btn primary" type="submit">Update progress</button>
+      </form>` : ""}
+      <div class="two" style="margin-top:14px">
+        <label class="field"><span>Started</span><input type="date" id="d-start" value="${b.startedAt}"></label>
+        ${b.status === "finished" || b.status === "dnf" ? `<label class="field"><span>${b.status === "dnf" ? "Stopped" : "Finished"}</span><input type="date" id="d-fin" value="${b.finishedAt}"></label>` : ""}
+      </div>
+    </div>` : ""}
+    <div class="d-sec" ${b.status === "want" ? 'style="margin-top:16px"' : ""}>
+      <h3 id="rate-h">Your rating</h3>
+      <div class="row-inline">
+        <div class="rate" role="group" aria-labelledby="rate-h">
+          ${[1,2,3,4,5].map(i => `<button type="button" data-rate="${i}" class="star ${b.rating >= i ? "full" : b.rating >= i - .5 ? "half" : ""}" aria-label="${i} star${i > 1 ? "s" : ""}">★</button>`).join("")}
+        </div>
+        <span class="muted" style="font-size:.9rem">${b.rating ? b.rating + " of 5" : "Tap a star. Tap its left half for a half star."}</span>
+        ${b.rating ? `<button class="btn quiet" type="button" data-rate="0">Clear</button>` : ""}
+        <button class="fav" type="button" id="d-fav" aria-pressed="${b.favorite}">${b.favorite ? "♥ Favorite" : "♡ Add to favorites"}</button>
+      </div>
+    </div>`;
+  const hist = b.sessions.slice().reverse().slice(0, 30);
+  $("#d-history", dD).innerHTML = `<h3>Reading log</h3>${hist.length
+    ? `<ul class="history">${hist.map(s => { const dlt = s.to - s.from; return `<li><span>${fmtDate(s.d)}</span><span class="muted">${b.pages > 0 ? `Pages ${s.from}–${s.to}` : `${s.from}% to ${s.to}%`} (${dlt >= 0 ? "+" : ""}${dlt})</span></li>`; }).join("")}</ul>`
+    : `<p class="muted" style="margin:0;font-size:.92rem">Each time you update your progress, it’s logged here.</p>`}`;
+}
+dD.addEventListener("click", e => {
+  if (e.target === dD || e.target.closest("[data-close]")) { dD.close(); return; }
+  const b = getBook(S.openId); if (!b) return;
+  const st = e.target.closest("[data-status]");
+  if (st) { setStatus(b, st.dataset.status); renderDetailLive(); return; }
+  const r = e.target.closest("[data-rate]");
+  if (r) {
+    let v = Number(r.dataset.rate);
+    if (v > 0 && e.detail > 0) { const rect = r.getBoundingClientRect(); if (e.clientX - rect.left < rect.width / 2) v -= .5; }
+    b.rating = v === b.rating ? 0 : v; persist(b); refresh(); renderDetailLive();
+    toast(b.rating ? `Rated ${b.rating} of 5.` : "Rating cleared."); return;
+  }
+  if (e.target.closest("#d-fav")) { b.favorite = !b.favorite; persist(b); refresh(); renderDetailLive(); return; }
+  if (e.target.closest("#d-save-review")) {
+    b.review = $("#d-review", dD).value.slice(0, 20000); persist(b); refresh();
+    $("#d-review-msg").textContent = "Review saved"; return;
+  }
+  if (e.target.closest("#d-edit")) { dD.close(); openEdit(b.id); return; }
+  if (e.target.closest("#d-del")) {
+    $("#d-foot", dD).innerHTML = `<div class="confirm"><span>Delete “${esc(b.title)}” and its review and reading log?</span></div>
+      <button class="btn" type="button" id="d-keep">Keep it</button><button class="btn danger" type="button" id="d-del-yes">Delete book</button>`;
+    return;
+  }
+  if (e.target.closest("#d-keep")) { $("#d-foot", dD).innerHTML = `<button class="btn" type="button" id="d-edit">Edit details</button><button class="btn danger" type="button" id="d-del">Delete</button>`; return; }
+  if (e.target.closest("#d-del-yes")) { const t = b.title; dD.close(); removeBook(b.id); toast(`Deleted “${t}”.`); }
+});
+dD.addEventListener("submit", e => {
+  if (e.target.id !== "d-log") return;
+  e.preventDefault();
+  const b = getBook(S.openId); const v = $("#d-page", dD).value;
+  if (b && v !== "") { logProgress(b, v); renderDetailLive(); }
+});
+dD.addEventListener("change", e => {
+  const b = getBook(S.openId); if (!b) return;
+  if (e.target.id === "d-start") { b.startedAt = dateStr(e.target.value); persist(b); renderDetailLive(); }
+  if (e.target.id === "d-fin") { b.finishedAt = dateStr(e.target.value); persist(b); refresh(); renderDetailLive(); }
+});
+dD.addEventListener("close", () => {
+  const b = getBook(S.openId); const ta = $("#d-review", dD);
+  if (b && ta && ta.value !== b.review) { b.review = ta.value.slice(0, 20000); persist(b); toast("Review saved."); }
+  S.openId = null;
+});
+
+/* ---------- add / edit dialog ---------- */
+const dE = $("#dlg-edit");
+function openEdit(id) {
+  const b = id ? getBook(id) : null;
+  S.editId = id || null;
+  S.editDraft = b ? { color: b.color, cover: b.cover, coverUrl: b.coverUrl, olKey: b.olKey, isbn: b.isbn } : { color: pickColor(), cover: "", coverUrl: "", olKey: "", isbn: "" };
+  S.olWorks = null; S.olEds = null; S.olWork = null; olLastQ = "";
+  dE.innerHTML = `
+    <form id="e-form" style="display:contents">
+    <div class="dlg-head"><h2 id="e-title">${b ? "Edit details" : "Add a book"}</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
+    <div class="dlg-body">
+      <div class="edit-layout">
+        <div>
+          <div class="ol-box">
+            <div class="field" style="margin:0"><span>${b ? "Find this book’s cover and details" : "Find your book"}</span>
+              <div class="ol-row"><input id="ol-q" type="search" enterkeyhint="search" autocomplete="off" placeholder="Title, author or ISBN" aria-label="Search Open Library" value="${esc(b ? (b.title + (b.author ? " " + b.author : "")) : "")}" ${b ? "" : "autofocus"}>
+              <button class="btn" type="button" id="ol-go">Search</button></div>
+            </div>
+            <div id="ol-results" aria-live="polite"></div>
+            <p class="ol-credit">Book details and covers from <a href="https://openlibrary.org" target="_blank" rel="noopener">Open Library</a>.</p>
+          </div>
+          <p class="or-line">${b ? "Or change the details yourself" : "Or fill in the details yourself"}</p>
+          <label class="field"><span>Title</span><input name="title" required maxlength="300" value="${esc(b ? b.title : "")}" autocomplete="off"></label>
+          <label class="field"><span>Author</span><input name="author" maxlength="200" value="${esc(b ? b.author : "")}" autocomplete="off"></label>
+          <div class="two">
+            <label class="field"><span>Pages (leave blank to track by %)</span><input name="pages" type="number" inputmode="numeric" min="0" max="20000" value="${b && b.pages ? b.pages : ""}"></label>
+            <label class="field"><span>Format</span><select name="format">${Object.entries(FORMATS).map(([k, l]) => `<option value="${k}" ${b && b.format === k ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+          </div>
+          ${b ? "" : `<label class="field"><span>Shelf</span><select name="status">${Object.entries(STATUS).map(([k, l]) => `<option value="${k}" ${k === (S.filter in STATUS ? S.filter : "want") ? "selected" : ""}>${l}</option>`).join("")}</select></label>`}
+          <label class="field"><span>Tags, separated by commas</span><input name="tags" maxlength="400" value="${esc(b ? b.tags.join(", ") : "")}" placeholder="fantasy, book club, re-read"></label>
+          <div class="field"><span>Cover color</span><div class="swatches" id="e-sw">${CLOTH.map(c => `<button type="button" class="sw" data-c="${c}" style="--c:${c}" aria-label="Color ${c}" aria-pressed="${S.editDraft.color === c}"></button>`).join("")}</div></div>
+          <div class="field"><span>Cover image (optional)</span>
+            <div class="row-inline"><button class="btn" type="button" id="e-photo">Upload a photo</button>
+            <button class="btn quiet" type="button" id="e-photo-rm" hidden>Remove cover</button></div>
+          </div>
+        </div>
+        <div id="e-preview"></div>
+      </div>
+    </div>
+    <div class="dlg-foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn primary" type="submit">${b ? "Save changes" : "Add to library"}</button></div>
+    </form>`;
+  coverButtons(); previewEdit();
+  dE.showModal();
+}
+function coverButtons() {
+  const has = !!(S.editDraft.cover || S.editDraft.coverUrl);
+  const up = $("#e-photo", dE), rm = $("#e-photo-rm", dE);
+  if (up) up.textContent = has ? "Use my own photo" : "Upload a photo";
+  if (rm) rm.hidden = !has;
+}
+function previewEdit() {
+  const f = $("#e-form", dE); if (!f) return;
+  const fake = { title: f.title.value || "Your book", author: f.author.value, color: S.editDraft.color, cover: S.editDraft.cover, coverUrl: S.editDraft.coverUrl };
+  $("#e-preview", dE).innerHTML = coverHTML(fake);
+}
+dE.addEventListener("input", e => { if (e.target.name === "title" || e.target.name === "author") previewEdit(); });
+dE.addEventListener("click", e => {
+  if (e.target === dE || e.target.closest("[data-close]")) { const id = S.editId; dE.close(); if (id) openDetail(id); return; }
+  const sw = e.target.closest(".sw");
+  if (sw) { S.editDraft.color = sw.dataset.c; $$(".sw", dE).forEach(x => x.setAttribute("aria-pressed", String(x === sw))); previewEdit(); return; }
+  if (e.target.closest("#e-photo")) { $("#cover-file").click(); return; }
+  if (e.target.closest("#e-photo-rm")) { S.editDraft.cover = ""; S.editDraft.coverUrl = ""; coverButtons(); previewEdit(); }
+});
+$("#cover-file").addEventListener("change", async e => {
+  const file = e.target.files[0]; e.target.value = "";
+  if (!file) return;
+  try {
+    S.editDraft.cover = await shrinkImage(file); S.editDraft.coverUrl = "";
+    coverButtons(); previewEdit();
+  } catch { toast("That image couldn’t be read. Try a JPEG or PNG."); }
+});
+function shrinkImage(file) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file); const img = new Image();
+    img.onload = () => {
+      const W = 300, H = 450, c = document.createElement("canvas"); c.width = W; c.height = H;
+      const x = c.getContext("2d"); const s = Math.max(W / img.width, H / img.height);
+      const w = img.width * s, h = img.height * s;
+      x.drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
+      URL.revokeObjectURL(url);
+      let q = .82, out = c.toDataURL("image/jpeg", q);
+      while (out.length > 150000 && q > .4) { q -= .1; out = c.toDataURL("image/jpeg", q); }
+      res(out);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(); };
+    img.src = url;
+  });
+}
+dE.addEventListener("submit", e => {
+  e.preventDefault();
+  const f = e.target;
+  const data = {
+    title: f.title.value, author: f.author.value, pages: f.pages.value, format: f.format.value,
+    tags: f.tags.value.split(",").map(s => s.trim()).filter(Boolean),
+    color: S.editDraft.color, cover: S.editDraft.cover, coverUrl: S.editDraft.coverUrl,
+    olKey: S.editDraft.olKey, isbn: S.editDraft.isbn,
+  };
+  if (S.editId) {
+    const b = getBook(S.editId); if (!b) { dE.close(); return; }
+    const nb = normalizeBook({ ...b, ...data });
+    nb.currentPage = int(b.currentPage, 0, maxOf(nb));
+    Object.assign(b, nb); persist(b); const id = b.id; dE.close(); refresh(); openDetail(id); toast("Changes saved.");
+  } else {
+    const status = f.status ? f.status.value : "want";
+    const b = normalizeBook({ ...data, status, addedAt: Date.now(), id: newId() });
+    if (status === "reading") b.startedAt = today();
+    if (status === "finished") { b.finishedAt = today(); b.currentPage = maxOf(b); }
+    S.books.push(b); persist(b); dE.close(); refresh();
+    toast(`Added “${b.title}” to ${STATUS[status].toLowerCase()}.`);
+  }
+});
+
+/* ---------- Open Library search ---------- */
+const OL = "https://openlibrary.org";
+const olCover = (id, size) => Number.isInteger(id) && id > 0 ? `https://covers.openlibrary.org/b/id/${id}-${size || "M"}.jpg` : "";
+let olCtl = null, olT = null, olLastQ = "";
+async function olFetch(url) {
+  if (olCtl) olCtl.abort();
+  olCtl = new AbortController();
+  const r = await fetch(url, { signal: olCtl.signal, headers: { Accept: "application/json" } });
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  return r.json();
+}
+const olOut = html => { const el = $("#ol-results", dE); if (el) el.innerHTML = html; };
+const olFail = () => olOut(`<p class="ol-msg">Couldn’t reach Open Library. Check your connection, or fill in the details yourself.</p>`);
+const strArr = (a, n) => Array.isArray(a) ? a.filter(x => typeof x === "string").slice(0, n) : [];
+const authorsOf = d => strArr(d.author_name, 2).join(" and ");
+const posInt = v => (Number.isInteger(v) && v > 0 && v < 20000 ? v : 0);
+const coverId = v => (Number.isInteger(v) && v > 0 ? v : 0);
+function olFormat(s) {
+  s = String(s || "");
+  if (/audio|cd|cassette|mp3/i.test(s)) return "audio";
+  if (/e-?book|kindle|electronic|epub|digital/i.test(s)) return "ebook";
+  return "print";
+}
+async function olSearch(q, force) {
+  q = (q || "").trim();
+  if (q.length < 2) { olOut(""); return; }
+  if (q === olLastQ && !force) return;
+  olLastQ = q;
+  olOut(`<p class="ol-msg">Searching Open Library…</p>`);
+  try {
+    const digits = q.replace(/[-\s]/g, "");
+    const param = /^(97[89])?\d{9}[\dX]$/i.test(digits) ? `isbn=${digits}` : `q=${encodeURIComponent(q)}`;
+    const j = await olFetch(`${OL}/search.json?${param}&fields=key,title,author_name,first_publish_year,number_of_pages_median,cover_i,edition_count,isbn&limit=12`);
+    S.olWorks = (j.docs || []).filter(d => d && typeof d.key === "string" && /^\/works\/OL\d+W$/.test(d.key) && typeof d.title === "string");
+    S.olIsbn = param.startsWith("isbn=") ? digits.toUpperCase() : "";
+    renderWorks();
+  } catch (e) { if (e.name !== "AbortError") olFail(); }
+}
+function thumb(id) { const u = olCover(id, "S"); return `<span class="ol-thumb">${u ? `<img src="${u}" alt="" loading="lazy">` : ""}</span>`; }
+function renderWorks() {
+  const w = S.olWorks || [];
+  if (!w.length) { olOut(`<p class="ol-msg">No matches. Try fewer words, or search by the author’s name.</p>`); return; }
+  olOut(`<ul class="ol-list">${w.map((d, i) => {
+    const meta = [posInt(d.first_publish_year), posInt(d.number_of_pages_median) ? d.number_of_pages_median + " pages" : "", d.edition_count > 1 ? d.edition_count + " editions" : ""].filter(Boolean).join(", ");
+    return `<li><button type="button" class="ol-item" data-work="${i}">${thumb(coverId(d.cover_i))}
+      <span class="ol-info"><b>${esc(d.title)}</b><span>${esc(authorsOf(d) || "Unknown author")}</span>${meta ? `<span class="muted">${esc(meta)}</span>` : ""}</span></button></li>`;
+  }).join("")}</ul>`);
+}
+function fillFrom(x) {
+  const f = $("#e-form", dE); if (!f) return;
+  if (x.title) f.title.value = x.title.slice(0, 300);
+  if (x.author !== undefined) f.author.value = x.author.slice(0, 200);
+  if (x.pages) f.pages.value = x.pages;
+  if (x.format) f.format.value = x.format;
+  S.editDraft.cover = "";
+  S.editDraft.coverUrl = x.coverUrl || "";
+  S.editDraft.olKey = x.olKey || "";
+  S.editDraft.isbn = x.isbn || "";
+  coverButtons(); previewEdit();
+  if (S.editDraft.coverUrl) sampleColor(S.editDraft.coverUrl);
+}
+function pickedPanel(msg, editionsLabel) {
+  const u = S.editDraft.coverUrl;
+  olOut(`<div class="ol-picked"><div class="ol-picked-row"><span class="ol-thumb">${u ? `<img src="${esc(u)}" alt="">` : ""}</span><span>${msg}${u ? "" : " This one has no cover image, so BetterReads will design one."}</span></div><div class="row-inline">
+    <button class="btn" type="button" id="ol-editions">${editionsLabel}</button>
+    <button class="btn quiet" type="button" id="ol-back">Back to results</button></div></div>`);
+}
+async function loadEditions() {
+  const w = S.olWork; if (!w) return;
+  olOut(`<p class="ol-msg">Loading editions…</p>`);
+  try {
+    const j = await olFetch(`${OL}${w.key}/editions.json?limit=50`);
+    const eds = (j.entries || []).filter(e => e && typeof e === "object").map(e => ({
+      title: typeof e.title === "string" ? e.title : w.title,
+      pages: posInt(e.number_of_pages),
+      coverId: Array.isArray(e.covers) ? coverId(e.covers.find(c => c > 0)) : 0,
+      publisher: strArr(e.publishers, 1)[0] || "",
+      date: typeof e.publish_date === "string" ? e.publish_date.slice(0, 40) : "",
+      format: typeof e.physical_format === "string" ? e.physical_format.slice(0, 40) : "",
+      isbn: (strArr(e.isbn_13, 1)[0] || strArr(e.isbn_10, 1)[0] || "").replace(/[^\dX]/gi, ""),
+      lang: Array.isArray(e.languages) && e.languages[0] && typeof e.languages[0].key === "string" ? e.languages[0].key.split("/").pop().toUpperCase().slice(0, 3) : "",
+    }));
+    eds.sort((a, b) => (!!b.coverId - !!a.coverId) || (!!b.pages - !!a.pages));
+    S.olEds = eds;
+    if (!eds.length) { olOut(`<p class="ol-msg">Open Library has no separate editions listed for this book.</p>`); return; }
+    olOut(`<p class="ol-msg">${eds.length} ${eds.length === 1 ? "edition" : "editions"}. Pick the one you have. <button class="linkish" type="button" id="ol-back">Back to results</button></p><ul class="ol-list">${eds.map((e, i) => {
+      const meta = [e.date, e.publisher, e.format, e.pages ? e.pages + " pages" : "", e.lang].filter(Boolean).join(", ");
+      return `<li><button type="button" class="ol-item" data-ed="${i}">${thumb(e.coverId)}
+        <span class="ol-info"><b>${esc(e.title)}</b>${meta ? `<span class="muted">${esc(meta)}</span>` : ""}</span></button></li>`;
+    }).join("")}</ul>`);
+  } catch (e) { if (e.name !== "AbortError") olFail(); }
+}
+// Tint the generated spine to match the real cover, when the cover host allows it
+function sampleColor(url) {
+  const img = new Image(); img.crossOrigin = "anonymous";
+  img.onload = () => {
+    try {
+      const c = document.createElement("canvas"); c.width = 12; c.height = 18;
+      const x = c.getContext("2d"); x.drawImage(img, 0, 0, 12, 18);
+      const d = x.getImageData(0, 0, 12, 18).data; let r = 0, g = 0, b = 0, n = 0;
+      for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; n++; }
+      if (!n || img.naturalWidth < 10 || S.editDraft.coverUrl !== url) return;
+      const h = v => Math.round(v / n).toString(16).padStart(2, "0");
+      S.editDraft.color = "#" + h(r) + h(g) + h(b);
+      $$(".sw", dE).forEach(s => s.setAttribute("aria-pressed", "false"));
+      previewEdit();
+    } catch {}
+  };
+  img.src = url;
+}
+dE.addEventListener("keydown", e => {
+  if (e.target.id === "ol-q" && e.key === "Enter") { e.preventDefault(); clearTimeout(olT); olSearch(e.target.value, true); }
+});
+dE.addEventListener("input", e => {
+  if (e.target.id !== "ol-q") return;
+  clearTimeout(olT);
+  const v = e.target.value;
+  olT = setTimeout(() => { if (v.trim().length >= 3) olSearch(v); }, 600);
+});
+dE.addEventListener("click", e => {
+  if (e.target.closest("#ol-go")) { clearTimeout(olT); olSearch($("#ol-q", dE).value, true); return; }
+  if (e.target.closest("#ol-back")) { renderWorks(); return; }
+  if (e.target.closest("#ol-editions")) { loadEditions(); return; }
+  const w = e.target.closest("[data-work]");
+  if (w && S.olWorks) {
+    const d = S.olWorks[Number(w.dataset.work)]; if (!d) return;
+    S.olWork = d;
+    const isbns = strArr(d.isbn, 40);
+    const isbn = S.olIsbn && isbns.includes(S.olIsbn) ? S.olIsbn : "";
+    fillFrom({ title: d.title, author: authorsOf(d), pages: posInt(d.number_of_pages_median), coverUrl: olCover(coverId(d.cover_i)), olKey: d.key, isbn });
+    pickedPanel("Filled in from Open Library. Check the details below.", d.edition_count > 1 ? "Choose your edition" : "See edition details");
+    return;
+  }
+  const ed = e.target.closest("[data-ed]");
+  if (ed && S.olEds && S.olWork) {
+    const x = S.olEds[Number(ed.dataset.ed)]; if (!x) return;
+    const f = $("#e-form", dE);
+    fillFrom({ title: x.title || S.olWork.title, author: f ? f.author.value : authorsOf(S.olWork), pages: x.pages, format: x.format ? olFormat(x.format) : "",
+      coverUrl: olCover(x.coverId) || S.editDraft.coverUrl, olKey: S.olWork.key, isbn: /^[\dX]{10,13}$/i.test(x.isbn) ? x.isbn : "" });
+    pickedPanel("Edition selected. Check the details below.", "Choose a different edition");
+  }
+});
+dE.addEventListener("close", () => { clearTimeout(olT); if (olCtl) olCtl.abort(); });
+
+/* ---------- stats ---------- */
+function barChart(values, labels, highlight) {
+  const W = 360, H = 150, top = 20, base = 122, bw = 18, step = W / values.length, mx = Math.max(1, ...values);
+  let s = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img"><line x1="0" x2="${W}" y1="${base + .5}" y2="${base + .5}"/>`;
+  values.forEach((v, i) => {
+    const h = v ? Math.max(3, (v / mx) * (base - top)) : 0, x = i * step + (step - bw) / 2;
+    if (h) s += `<rect class="${i === highlight ? "now" : "b"}" x="${x}" y="${base - h}" width="${bw}" height="${h}" rx="3"/>`;
+    if (v) s += `<text class="val" x="${x + bw / 2}" y="${base - h - 6}" text-anchor="middle">${v}</text>`;
+    s += `<text class="lbl" x="${x + bw / 2}" y="${base + 17}" text-anchor="middle">${labels[i]}</text>`;
+  });
+  return s + "</svg>";
+}
+function renderStats() {
+  const el = $("#view-stats");
+  if (!S.ready || (!S.confirmed && !S.books.length)) { el.innerHTML = `<h1>Stats</h1><p class="loading">Opening your library…</p>`; return; }
+  const y = String(thisYear()), m = new Date().getMonth();
+  const fin = S.books.filter(b => b.status === "finished" && b.finishedAt.startsWith(y)).sort((a, b) => a.finishedAt.localeCompare(b.finishedAt));
+  const goal = Math.max(1, int(S.prefs.goal, 1, 1000));
+  const monthsBooks = Array(12).fill(0), monthsPages = Array(12).fill(0);
+  fin.forEach(b => monthsBooks[Number(b.finishedAt.slice(5, 7)) - 1]++);
+  let pagesYear = 0;
+  S.books.forEach(b => { if (b.pages > 0) b.sessions.forEach(s => { if (s.d.startsWith(y)) { const d = Math.max(0, s.to - s.from); pagesYear += d; monthsPages[Number(s.d.slice(5, 7)) - 1] += d; } }); });
+  const rated = S.books.filter(b => b.rating > 0);
+  const avg = rated.length ? (rated.reduce((a, b) => a + b.rating, 0) / rated.length) : 0;
+  const dist = [5, 4, 3, 2, 1].map(r => [r, rated.filter(b => Math.ceil(b.rating) === r).length]);
+  const dmax = Math.max(1, ...dist.map(d => d[1]));
+  const authors = {}; S.books.filter(b => b.author && (b.status === "finished")).forEach(b => authors[b.author] = (authors[b.author] || 0) + 1);
+  const topA = Object.entries(authors).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const ML = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  const dayOfYear = Math.floor((Date.now() - new Date(thisYear(), 0, 1)) / 864e5) + 1;
+  const expected = goal * dayOfYear / 365;
+  const left = goal - fin.length;
+  const pace = fin.length >= Math.floor(expected) ? `You’re on pace, with ${left} to go.` : `${left} to go to reach it by December 31.`;
+  const shown = Math.min(goal, 120);
+  S.goalSpines = Array.from({ length: Math.max(shown, Math.min(fin.length, 120)) }, (_, i) => fin[i]
+    ? `<span class="gs" style="--c:${fin[i].color}" title="${esc(fin[i].title)}"></span>` : `<span class="gs empty"></span>`);
+  el.innerHTML = `
+    <h1>Your ${y} in books</h1>
+    <p class="goal-line">You’ve finished ${fin.length} of ${goal} ${goal === 1 ? "book" : "books"} this year. ${fin.length >= goal ? "Goal reached. Everything from here is a bonus." : pace}</p>
+    <div id="goal-shelves" aria-hidden="true"></div>
+    <div class="row-inline"><label for="goal-in" class="muted" style="font-size:.92rem">Yearly goal</label>
+      <input id="goal-in" class="num" type="number" min="1" max="1000" value="${goal}"><span class="muted" style="font-size:.92rem">books</span></div>
+    <div class="facts">
+      <div><b>${pagesYear.toLocaleString()}</b>pages logged this year</div>
+      <div><b>${calcStreak()}</b>day reading streak</div>
+      <div><b>${avg ? avg.toFixed(1) : "–"}</b>average rating</div>
+      <div><b>${S.books.filter(b => b.status === "reading").length}</b>in progress</div>
+      <div><b>${S.books.filter(b => b.status === "finished").length}</b>finished all time</div>
+    </div>
+    <div class="stat-grid">
+      <div><h2>Books finished by month</h2>${barChart(monthsBooks, ML, m)}</div>
+      <div><h2>Pages read by month</h2>${barChart(monthsPages, ML, m)}</div>
+      <div><h2>How you rate</h2>${rated.length ? dist.map(([r, n]) => `<div class="hb"><span>${"★".repeat(r)}</span><span class="track"><i style="width:${n / dmax * 100}%"></i></span><span>${n}</span></div>`).join("") : `<p class="muted">Rate a few books to see how you score them.</p>`}</div>
+      <div><h2>Most-read authors</h2>${topA.length ? `<ol class="authors">${topA.map(([a, n]) => `<li>${esc(a)} <span class="muted">(${n})</span></li>`).join("")}</ol>` : `<p class="muted">Finish a few books to see your favorites here.</p>`}</div>
+    </div>`;
+  renderGoalShelves();
+}
+// Pack the goal spines into rows that fit the screen, each on its own shelf
+let goalW = 0;
+function renderGoalShelves() {
+  const host = $("#goal-shelves"); if (!host || !S.goalSpines) return;
+  goalW = host.clientWidth;
+  const perRow = Math.max(1, Math.floor(((goalW || 600) - 20 + 3) / 17));
+  const rows = [];
+  for (let i = 0; i < S.goalSpines.length; i += perRow) rows.push(S.goalSpines.slice(i, i + perRow));
+  host.innerHTML = rows.map(r => `<div class="shelf goal-shelf"><div class="spines">${r.join("")}</div><div class="board"></div></div>`).join("");
+}
+new ResizeObserver(() => {
+  const host = $("#goal-shelves");
+  if (S.view === "stats" && host && Math.abs(host.clientWidth - goalW) > 8) renderGoalShelves();
+}).observe($("#view-stats"));
+document.addEventListener("change", e => {
+  if (e.target.id === "goal-in") { setPref("goal", int(e.target.value, 1, 1000)); renderStats(); }
+});
+
+/* ---------- settings ---------- */
+function renderSettings() {
+  const p = S.prefs, el = $("#view-settings");
+  const palBtns = Object.entries(PALETTES).map(([k, v]) => {
+    const t = v.light;
+    return `<button class="pal" type="button" data-pal="${k}" aria-pressed="${p.palette === k}">
+      <span class="pv" style="background:${t.bg}"><i style="height:44px;background:${t.accent}"></i><i style="height:54px;background:${t.accent2}"></i><i style="height:38px;background:${t.ink}"></i><i style="height:48px;background:${v.dark.accent}"></i><i style="height:30px;background:${t.muted}"></i>
+      <span style="position:absolute;left:0;right:0;bottom:0;height:6px;background:${t.shelf}"></span></span>
+      <span class="pn">${esc(v.name)}</span></button>`;
+  }).join("");
+  const fontBtns = Object.entries(FONTS).map(([k, f]) =>
+    `<button class="fopt" type="button" data-font="${k}" aria-pressed="${p.font === k}" style="font-family:${esc(f.stack)}"><b>Aa Bb</b><span>${f.name}</span></button>`).join("");
+  el.innerHTML = `
+    <h1>Settings</h1>
+    <p class="lede">Make BetterReads feel like your own reading room. Changes apply right away${S.mode === "db" ? " and follow you to every device" : ""}.</p>
+    <div class="set-sec"><h2>Theme</h2><div class="palettes">${palBtns}</div></div>
+    <div class="set-sec"><h2>Light or dark</h2>
+      <div class="seg" role="group" aria-label="Color mode">${[["light","Light"],["dark","Dark"]].map(([k, l]) => `<button type="button" data-mode="${k}" aria-pressed="${p.mode === k}">${l}</button>`).join("")}</div></div>
+    <div class="set-sec"><h2>Typeface</h2><div class="fonts">${fontBtns}</div></div>
+    <div class="set-sec"><h2>Accent color</h2><p>Used for buttons, progress bars and the active tab. Leave it on the theme’s color, or pick your own.</p>
+      <div class="row-inline"><input type="color" id="acc-in" value="${hex(p.accent) ? p.accent : (PALETTES[p.palette] || PALETTES.leather).light.accent}" aria-label="Accent color">
+      <button class="btn" type="button" id="acc-reset" ${p.accent ? "" : "disabled"}>Use theme color</button></div></div>
+    <div class="set-sec"><h2>Library layout</h2><p>How your library opens.</p>
+      <div class="seg" role="group" aria-label="Default layout">${[["shelf","Shelf"],["grid","Covers"],["list","List"]].map(([k, l]) => `<button type="button" data-defview="${k}" aria-pressed="${p.view === k}">${l}</button>`).join("")}</div></div>
+    <div class="set-sec"><h2>Import from Goodreads</h2>
+      <p>In Goodreads, open My Books, choose Import and export, then Export library. Pick the CSV file it gives you here. Your shelves, ratings, reviews and read dates come along. You can also restore a BetterReads backup file.</p>
+      <button class="btn primary" type="button" id="imp-btn">Choose a file to import</button> <span class="saved-msg" id="imp-msg"></span></div>
+    <div class="set-sec"><h2>Back up your library</h2>
+      <p>Download everything, including reviews and reading logs, as a file you can keep. Use it to move your library to another browser or device.</p>
+      <button class="btn" type="button" id="exp-btn">Download backup</button>
+      ${S.mode === "local" ? `<p style="margin-top:14px">Your library is saved in this browser. Clearing your browser data will erase it, so download a backup now and then.</p>` : ""}</div>
+    <p class="muted" style="font-size:.8rem;margin:8px 0 0">BetterReads version ${APP_VERSION}</p>`;
+}
+$("#view-settings").addEventListener("click", e => {
+  const t = e.target;
+  const pal = t.closest("[data-pal]"); if (pal) { S.prefs.accent = ""; setPref("palette", pal.dataset.pal); renderSettings(); return; }
+  const mode = t.closest("[data-mode]"); if (mode) { setPref("mode", mode.dataset.mode); renderSettings(); return; }
+  const font = t.closest("[data-font]"); if (font) { setPref("font", font.dataset.font); renderSettings(); return; }
+  const dv = t.closest("[data-defview]"); if (dv) { setPref("view", dv.dataset.defview); S.libView = dv.dataset.defview; renderSettings(); return; }
+  if (t.closest("#acc-reset")) { setPref("accent", ""); renderSettings(); return; }
+  if (t.closest("#imp-btn")) { $("#import-file").click(); return; }
+  if (t.closest("#exp-btn")) exportLib();
+});
+$("#view-settings").addEventListener("input", e => {
+  if (e.target.id === "acc-in") { S.prefs.accent = e.target.value; applyPrefs(); savePrefs(); $("#acc-reset").disabled = false; }
+});
+
+async function exportLib() {
+  const data = JSON.stringify({ app: "BetterReads", version: 1, exportedAt: new Date().toISOString(), prefs: S.prefs, books: S.books }, null, 2);
+  const filename = `betterreads-backup-${today()}.json`;
+  if (!S.downloads) {
+    const url = URL.createObjectURL(new Blob([data], { type: "application/json" }));
+    const a = document.createElement("a"); a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast("Backup downloaded."); return;
+  }
+  try { await S.downloads.save({ filename: `betterreads-backup-${today()}.json`, data }); toast("Backup downloaded."); }
+  catch (e) { if (e && e.code === "host_unavailable") toast("This app can’t save files. Open BetterReads in a browser to download a backup."); }
+}
+
+$("#import-file").addEventListener("change", async e => {
+  const file = e.target.files[0]; e.target.value = "";
+  if (!file) return;
+  const msg = $("#imp-msg");
+  let incoming = [];
+  try {
+    const text = await file.text();
+    if (/\.json$/i.test(file.name) || text.trim().startsWith("{") || text.trim().startsWith("[")) {
+      const j = JSON.parse(text); incoming = (Array.isArray(j) ? j : j.books || []).map(normalizeBook);
+    } else {
+      if (!window.Papa) throw new Error("csv");
+      const rows = Papa.parse(text, { header: true, skipEmptyLines: true }).data;
+      incoming = rows.map(fromGoodreads).filter(Boolean);
+    }
+  } catch { if (msg) msg.textContent = "That file couldn’t be read. Choose a Goodreads CSV export or a BetterReads backup."; return; }
+  const seen = new Set(S.books.map(b => (b.title + "|" + b.author).toLowerCase()));
+  const ids = new Set(S.books.map(b => b.id));
+  const fresh = incoming.filter(b => { const k = (b.title + "|" + b.author).toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 2000);
+  fresh.forEach(b => { if (ids.has(b.id)) b.id = newId(); ids.add(b.id); });
+  if (!fresh.length) { if (msg) msg.textContent = incoming.length ? "Everything in that file is already in your library." : "No books found in that file."; return; }
+  if (msg) msg.textContent = `Importing ${fresh.length} books…`;
+  if (S.mode === "local") { S.books.push(...fresh); saveLocalBooks(); }
+  else if (S.mode === "db") {
+    let done = 0;
+    for (const b of fresh) {
+      const { id, ...rest } = b;
+      for (let a = 0; a < 3; a++) {
+        try { await S.booksCol.doc(id).set(rest); break; }
+        catch (err) {
+          if (err && (err.code === "resource_exhausted" || err.code === "unavailable") && a < 2) { await new Promise(r => setTimeout(r, 1500 * (a + 1))); continue; }
+          if (err && err.code === "quota_exceeded") { if (msg) msg.textContent = `Imported ${done} books before your library storage filled up.`; refresh(); return; }
+          break;
+        }
+      }
+      done++;
+      if (msg && done % 10 === 0) msg.textContent = `Importing… ${done} of ${fresh.length}`;
+    }
+  }
+  if (msg) msg.textContent = `Imported ${fresh.length} ${fresh.length === 1 ? "book" : "books"}.`;
+  toast(`Imported ${fresh.length} books into your library.`);
+  refresh();
+});
+function fromGoodreads(r) {
+  if (!r || !r.Title) return null;
+  const shelf = (r["Exclusive Shelf"] || "").trim();
+  const status = shelf === "read" ? "finished" : shelf === "currently-reading" ? "reading" : "want";
+  const gd = v => { const m = String(v || "").match(/(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})/); return m ? `${m[1]}-${pad2(m[2])}-${pad2(m[3])}` : ""; };
+  const pages = int(r["Number of Pages"], 0, 20000);
+  const binding = (r.Binding || "").toLowerCase();
+  const tags = (r.Bookshelves || "").split(",").map(s => s.trim()).filter(s => s && !["read", "to-read", "currently-reading"].includes(s));
+  const review = String(r["My Review"] || "").replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
+  const added = gd(r["Date Added"]);
+  const finishedAt = status === "finished" ? gd(r["Date Read"]) : "";
+  const isbn = String(r.ISBN13 || r.ISBN || "").replace(/[^\dX]/gi, "");
+  const okIsbn = /^[\dX]{10,13}$/i.test(isbn) ? isbn : "";
+  const b = normalizeBook({
+    id: newId(), title: r.Title, author: r.Author, pages, status,
+    isbn: okIsbn, coverUrl: okIsbn ? `https://covers.openlibrary.org/b/isbn/${okIsbn}-M.jpg?default=false` : "",
+    rating: Number(r["My Rating"]) || 0, review, tags,
+    format: /kindle|ebook|nook|epub/.test(binding) ? "ebook" : /audio/.test(binding) ? "audio" : "print",
+    addedAt: added ? new Date(added + "T12:00:00").getTime() : Date.now(),
+    finishedAt, currentPage: status === "finished" ? (pages || 100) : 0,
+  });
+  return b;
+}
+
+/* ---------- navigation & refresh ---------- */
+function show(view) {
+  S.view = view;
+  $$("nav.tabs button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.view === view)));
+  ["library", "reading", "stats", "settings"].forEach(v => $("#view-" + v).hidden = v !== view);
+  try { if (location.hash.slice(1) !== view) history.replaceState(null, "", "#" + view); } catch {}
+  refresh();
+  try { window.scrollTo(0, 0); } catch {}
+}
+function refresh(fromSnapshot) {
+  if (S.view === "library") renderLibrary();
+  if (S.view === "reading") {
+    const el = $("#view-reading");
+    if (!(fromSnapshot && el.contains(document.activeElement) && document.activeElement.tagName === "INPUT")) renderReading();
+  }
+  if (S.view === "stats") { if (!(fromSnapshot && document.activeElement && document.activeElement.id === "goal-in")) renderStats(); }
+  if (S.view === "settings" && !fromSnapshot) renderSettings();
+  if (fromSnapshot && dD.open && S.openId) {
+    if (!getBook(S.openId)) dD.close();
+    else if (!$("#d-live", dD).contains(document.activeElement)) renderDetailLive();
+  }
+}
+
+$("nav.tabs").addEventListener("click", e => { const b = e.target.closest("[data-view]"); if (b) show(b.dataset.view); });
+$$(".add-btn").forEach(b => b.addEventListener("click", () => openEdit(null)));
+$("#q").addEventListener("input", e => { S.q = e.target.value; renderLibrary(); });
+$("#sort").addEventListener("change", e => { S.sort = e.target.value; renderLibrary(); });
+$("#view-toggle").addEventListener("click", e => { const b = e.target.closest("[data-v]"); if (b) { S.libView = b.dataset.v; renderLibrary(); } });
+$("#chips").addEventListener("click", e => { const c = e.target.closest("[data-f]"); if (c) { S.filter = c.dataset.f; renderLibrary(); } });
+document.querySelector("main").addEventListener("click", e => {
+  const o = e.target.closest("[data-open]"); if (o) { openDetail(o.dataset.open); return; }
+  const a = e.target.closest("[data-act='add']"); if (a) { openEdit(null); return; }
+  const g = e.target.closest("[data-go]"); if (g) { show(g.dataset.go); return; }
+  const s = e.target.closest("[data-start]");
+  if (s) { const b = getBook(s.dataset.start); if (b) { setStatus(b, "reading"); toast(`Started “${b.title}”.`); } }
+});
+document.querySelector("main").addEventListener("submit", e => {
+  const f = e.target.closest("[data-log]"); if (!f) return;
+  e.preventDefault();
+  const b = getBook(f.dataset.log); const v = f.querySelector("input").value;
+  if (b && v !== "") logProgress(b, v);
+});
+$$(".mark").forEach(m => m.addEventListener("click", e => { e.preventDefault(); show("library"); }));
+window.addEventListener("hashchange", () => { const h = safeHash(); if (["library","reading","stats","settings"].includes(h) && h !== S.view) show(h); });
+
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+  window.addEventListener("load", () => { navigator.serviceWorker.register("sw.js").catch(() => {}); });
+}
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch {}
+function safeHash() { try { return location.hash.slice(1); } catch { return ""; } }
+try { applyPrefs(); } catch (e) { console.error(e); }
+const startHash = safeHash();
+try { show(["library","reading","stats","settings"].includes(startHash) ? startHash : "library"); } catch (e) { console.error(e); }
+connect().catch(e => { console.error(e); S.mode = "local"; S.ready = S.confirmed = true; refresh(); });
+})();
+</script>
+</body>
+</html>
