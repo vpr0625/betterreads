@@ -43,6 +43,11 @@ try { var bp = JSON.parse(localStorage.getItem("br-prefs") || "{}"); if (bp && b
 *,*::before,*::after{box-sizing:inherit}
 html,body{background:var(--bg)}
 :root.standalone{--top-safe:calc(env(safe-area-inset-top,0px) + 34px)}
+/* iOS shows a blurred copy of whatever scrolls above the top of the screen. In the home-screen app the page
+   scrolls inside its own box instead, so nothing ever goes up there. */
+:root.standalone,:root.standalone body{height:100%;overflow:hidden}
+:root.standalone body{min-height:0}
+:root.standalone .app{height:100%;overflow-y:auto;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch}
 html{scroll-padding-top:var(--top-safe)}
 body{margin:0;min-height:100vh;color:var(--ink);font-family:var(--font);font-size:var(--base);line-height:1.55;-webkit-font-smoothing:antialiased}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -414,7 +419,7 @@ const FONTS = {
   friendly:   { name: "Friendly",   stack: '"Nunito", "Trebuchet MS", Verdana, sans-serif', size: 16, note: "Nunito" },
   typewriter: { name: "Typewriter", stack: '"Courier Prime", "Courier New", Courier, monospace', size: 16, note: "Courier Prime" },
 };
-const APP_VERSION = "9"; // shown at the bottom of Settings, so you can tell which version your phone is running
+const APP_VERSION = "10"; // shown at the bottom of Settings, so you can tell which version your phone is running
 const OL_COVER_RE = /^https:\/\/covers\.openlibrary\.org\/b\/(id|isbn)\/[0-9X]+-[SML]\.jpg(\?default=false)?$/;
 const DEFAULT_PREFS = { v: 3, palette: "leather", mode: "light", font: "classic", accent: "", view: "shelf", goal: 24 };
 
@@ -1188,6 +1193,102 @@ dE.addEventListener("click", e => {
 });
 dE.addEventListener("close", () => { clearTimeout(olT); if (olCtl) olCtl.abort(); });
 
+/* ---------- Find covers for books that don't have one ---------- */
+// Covers looked up by ISBN are rate-limited by Open Library (about 100 every few minutes),
+// which is why a big import loads some covers and not others. This swaps them for
+// cover-ID links, which aren't limited, using Open Library's search.
+const CJ = { running: false, done: 0, total: 0, found: 0, msg: "" };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const isbnCover = b => /\/b\/isbn\//.test(b.coverUrl || "");
+const needsCover = b => !b.cover && (!b.coverUrl || isbnCover(b));
+const cleanTitle = t => String(t || "").replace(/\s*\([^)]*#\s*[\d.]+[^)]*\)\s*$/, "").replace(/\s*:.*$/, "").trim();
+const normT = t => cleanTitle(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+async function olGet(url) {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const r = await fetch(url, { headers: { Accept: "application/json" } });
+    if (r.status === 429 && attempt === 0) { await sleep(6000); continue; }
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    return r.json();
+  }
+}
+function coverMsg(text) {
+  if (text !== undefined) CJ.msg = text;
+  else if (CJ.running) CJ.msg = `Finding covers… ${CJ.done} of ${CJ.total}. Keep BetterReads open.`;
+  const el = $("#cover-msg"); if (el) el.textContent = CJ.msg;
+  const btn = $("#cover-btn"); if (btn) btn.disabled = CJ.running;
+}
+function applyCover(b, d) {
+  const id = coverId(d.cover_i); if (!id) return false;
+  b.coverUrl = olCover(id);
+  if (!b.olKey && typeof d.key === "string" && /^\/works\/OL\d+W$/.test(d.key)) b.olKey = d.key;
+  if (!b.pages && (b.status === "want" || b.status === "finished")) {
+    const n = posInt(d.number_of_pages_median);
+    if (n) { b.pages = n; if (b.status === "finished") b.currentPage = n; }
+  }
+  persist(b);
+  return true;
+}
+async function findCovers(list) {
+  if (CJ.running) return;
+  if (navigator.onLine === false) { coverMsg("Connect to the internet to look up covers."); return; }
+  const todo = list.map(b => getBook(b.id)).filter(b => b && needsCover(b));
+  if (!todo.length) { coverMsg("Every book already has a cover."); return; }
+  Object.assign(CJ, { running: true, done: 0, total: todo.length, found: 0 });
+  coverMsg();
+  let shown = 0;
+  const tick = () => { CJ.done++; coverMsg(); if (Date.now() - shown > 1500) { shown = Date.now(); refresh(); } };
+  const rest = [];
+  try {
+    // 1. Books with an ISBN: look up 20 at a time
+    const withIsbn = todo.filter(b => b.isbn);
+    todo.filter(b => !b.isbn).forEach(b => rest.push(b));
+    for (let i = 0; i < withIsbn.length; i += 20) {
+      const group = withIsbn.slice(i, i + 20);
+      let docs = [];
+      try {
+        const q = group.map(b => "isbn:" + b.isbn).join(" OR ");
+        const j = await olGet(`${OL}/search.json?q=${encodeURIComponent(q)}&fields=key,title,author_name,cover_i,isbn,number_of_pages_median&limit=100`);
+        docs = Array.isArray(j && j.docs) ? j.docs : [];
+      } catch {}
+      for (const g of group) {
+        const b = getBook(g.id);
+        const d = docs.find(d => d && Array.isArray(d.isbn) && d.isbn.includes(g.isbn) && coverId(d.cover_i));
+        if (b && d && needsCover(b) && applyCover(b, d)) { CJ.found++; tick(); } else rest.push(g);
+      }
+      await sleep(1100);
+    }
+    // 2. Everything else: search by title and author, and only accept a close match
+    for (const g of rest) {
+      const b = getBook(g.id);
+      if (!b || !needsCover(b)) { tick(); continue; }
+      const title = cleanTitle(b.title), want = normT(title), last = normT(lastName(b.author));
+      let docs = [];
+      if (want) {
+        try {
+          const j = await olGet(`${OL}/search.json?title=${encodeURIComponent(title)}${b.author ? `&author=${encodeURIComponent(b.author)}` : ""}&fields=key,title,author_name,cover_i,number_of_pages_median&limit=5`);
+          docs = Array.isArray(j && j.docs) ? j.docs : [];
+        } catch {}
+      }
+      const d = docs.find(d => {
+        if (!d || !coverId(d.cover_i) || typeof d.title !== "string") return false;
+        const t = normT(d.title);
+        const titleOk = t && (t === want || t.startsWith(want) || want.startsWith(t));
+        const authorOk = !last || strArr(d.author_name, 10).some(n => normT(n).includes(last));
+        return titleOk && authorOk;
+      });
+      if (d && applyCover(b, d)) CJ.found++;
+      tick();
+      await sleep(1100);
+    }
+  } finally {
+    CJ.running = false;
+    const missing = CJ.total - CJ.found;
+    coverMsg(`Found ${CJ.found} ${CJ.found === 1 ? "cover" : "covers"}.` + (missing ? ` Open Library had no match for ${missing} ${missing === 1 ? "book" : "books"}, so ${missing === 1 ? "it keeps its" : "they keep their"} designed ${missing === 1 ? "cover" : "covers"}.` : ""));
+    refresh();
+    if (CJ.found) toast(`Added ${CJ.found} ${CJ.found === 1 ? "cover" : "covers"} to your library.`);
+  }
+}
+
 /* ---------- stats ---------- */
 function barChart(values, labels, highlight) {
   const W = 360, H = 150, top = 20, base = 122, bw = 18, step = W / values.length, mx = Math.max(1, ...values);
@@ -1290,6 +1391,9 @@ function renderSettings() {
     <div class="set-sec"><h2>Import from Goodreads</h2>
       <p>In Goodreads, open My Books, choose Import and export, then Export library. Pick the CSV file it gives you here. Your shelves, ratings, reviews and read dates come along. You can also restore a BetterReads backup file.</p>
       <button class="btn primary" type="button" id="imp-btn">Choose a file to import</button> <span class="saved-msg" id="imp-msg"></span></div>
+    <div class="set-sec"><h2>Book covers</h2>
+      <p>Look up covers on Open Library for books that don’t have one yet, like after a Goodreads import. Keep BetterReads open while it works.</p>
+      <button class="btn" type="button" id="cover-btn" ${CJ.running ? "disabled" : ""}>Find missing covers</button> <span class="saved-msg" id="cover-msg">${esc(CJ.msg)}</span></div>
     <div class="set-sec"><h2>Back up your library</h2>
       <p>Download everything, including reviews and reading logs, as a file you can keep. Use it to move your library to another browser or device.</p>
       <button class="btn" type="button" id="exp-btn">Download backup</button>
@@ -1304,6 +1408,7 @@ $("#view-settings").addEventListener("click", e => {
   const dv = t.closest("[data-defview]"); if (dv) { setPref("view", dv.dataset.defview); S.libView = dv.dataset.defview; renderSettings(); return; }
   if (t.closest("#acc-reset")) { setPref("accent", ""); renderSettings(); return; }
   if (t.closest("#imp-btn")) { $("#import-file").click(); return; }
+  if (t.closest("#cover-btn")) { findCovers(S.books.slice()); return; }
   if (t.closest("#exp-btn")) exportLib();
 });
 $("#view-settings").addEventListener("input", e => {
@@ -1365,6 +1470,7 @@ $("#import-file").addEventListener("change", async e => {
   if (msg) msg.textContent = `Imported ${fresh.length} ${fresh.length === 1 ? "book" : "books"}.`;
   toast(`Imported ${fresh.length} books into your library.`);
   refresh();
+  findCovers(fresh);
 });
 function fromGoodreads(r) {
   if (!r || !r.Title) return null;
@@ -1397,7 +1503,7 @@ function show(view) {
   ["library", "reading", "stats", "settings"].forEach(v => $("#view-" + v).hidden = v !== view);
   try { if (location.hash.slice(1) !== view) history.replaceState(null, "", "#" + view); } catch {}
   refresh();
-  try { window.scrollTo(0, 0); } catch {}
+  try { window.scrollTo(0, 0); const sc = $(".app"); if (sc) sc.scrollTop = 0; } catch {}
 }
 function refresh(fromSnapshot) {
   if (S.view === "library") renderLibrary();
