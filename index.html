@@ -109,6 +109,8 @@ h1{font-size:2.1rem;line-height:1.1;font-weight:600;letter-spacing:-.015em;margi
 h2{font-size:1.3rem;line-height:1.25;font-weight:600;margin:0 0 10px}
 h3{font-size:1.05rem;margin:0 0 8px;font-weight:600}
 .lede{margin:0 0 22px;color:var(--muted);max-width:62ch}
+.opt{display:flex;gap:10px;align-items:flex-start;margin:0 0 14px;font-size:.95rem;color:var(--muted);max-width:60ch}
+.opt input{margin-top:5px;width:18px;height:18px;flex:none;accent-color:var(--accent)}
 .note{border-left:3px solid var(--accent2);padding:6px 12px;margin:0 0 18px;background:var(--wash);font-size:.92rem}
 
 /* Toolbar */
@@ -151,7 +153,21 @@ select{border:1px solid var(--line-strong);border-radius:8px;background:var(--su
 
 /* Grid */
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:26px 20px}
-.cc{border:0;background:none;padding:0;text-align:left;display:flex;flex-direction:column;gap:8px}
+.cc{position:relative;border:0;background:none;padding:0;text-align:left;display:flex;flex-direction:column;gap:8px}
+/* Choosing books */
+.selmark{position:absolute;top:8px;right:8px;z-index:2;width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.92);border:2px solid rgba(0,0,0,.28);display:grid;place-items:center;color:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.is-sel .selmark{background:var(--accent);border-color:var(--accent)}
+.cc.is-sel .cover{outline:3px solid var(--accent);outline-offset:2px}
+.spine.is-sel{outline:3px solid var(--accent);outline-offset:2px;transform:translateY(-8px)}
+.lr .selmark{top:50%;left:13px;right:auto;transform:translateY(-50%)}
+.lr.is-sel{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.selbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:30;width:min(720px,calc(100vw - 24px));background:var(--surface);border:1px solid var(--line-strong);border-radius:14px;box-shadow:0 10px 30px -12px rgba(0,0,0,.45);padding:10px 12px}
+.selbar[hidden]{display:none}
+.selbar-in{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap}
+.selcount{font-weight:600}
+.selacts{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+:root.selecting main{padding-bottom:150px}
+:root.selecting #toast{bottom:calc(110px + env(safe-area-inset-bottom,0px))}
 .cover{aspect-ratio:2/3;width:100%;border-radius:3px 6px 6px 3px;overflow:hidden;position:relative;box-shadow:0 1px 2px rgba(0,0,0,.18),0 10px 18px -12px rgba(0,0,0,.45)}
 .cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 /* Open Library search */
@@ -183,7 +199,7 @@ select{border:1px solid var(--line-strong);border-radius:8px;background:var(--su
 
 /* List */
 .list{border-top:1px solid var(--line)}
-.lr{display:grid;grid-template-columns:44px 1fr auto;gap:14px;align-items:center;width:100%;border:0;border-bottom:1px solid var(--line);background:none;padding:12px 4px;text-align:left}
+.lr{position:relative;display:grid;grid-template-columns:44px 1fr auto;gap:14px;align-items:center;width:100%;border:0;border-bottom:1px solid var(--line);background:none;padding:12px 4px;text-align:left}
 .lr:hover{background:var(--wash)}
 .lr .cover{width:44px;font-size:7px}
 .lr-t{font-weight:600;line-height:1.25}
@@ -376,9 +392,11 @@ dialog[open]{display:flex;flex-direction:column}
         <button type="button" data-v="grid">Covers</button>
         <button type="button" data-v="list">List</button>
       </div>
+      <button class="btn" type="button" id="sel-toggle">Select</button>
     </div>
     <div class="chips" id="chips" role="group" aria-label="Filter"></div>
     <div id="lib-results"></div>
+    <div class="selbar" id="selbar" hidden role="region" aria-label="Selected books"></div>
   </section>
 
   <section class="view" id="view-reading" hidden></section>
@@ -419,9 +437,9 @@ const FONTS = {
   friendly:   { name: "Friendly",   stack: '"Nunito", "Trebuchet MS", Verdana, sans-serif', size: 16, note: "Nunito" },
   typewriter: { name: "Typewriter", stack: '"Courier Prime", "Courier New", Courier, monospace', size: 16, note: "Courier Prime" },
 };
-const APP_VERSION = "12"; // shown at the bottom of Settings, so you can tell which version your phone is running
+const APP_VERSION = "15"; // shown at the bottom of Settings, so you can tell which version your phone is running
 const OL_COVER_RE = /^https:\/\/covers\.openlibrary\.org\/b\/(id|isbn)\/[0-9X]+-[SML]\.jpg(\?default=false)?$/;
-const DEFAULT_PREFS = { v: 3, palette: "leather", mode: "light", font: "classic", accent: "", view: "shelf", goal: 24 };
+const DEFAULT_PREFS = { v: 3, palette: "leather", mode: "light", font: "classic", accent: "", view: "shelf", goal: 24, importCovers: true };
 
 const CAN_STORE = (() => { try { localStorage.setItem("__br", "1"); localStorage.removeItem("__br"); return true; } catch { return false; } })();
 function migratePrefs(saved) {
@@ -679,6 +697,79 @@ function renderSummary() {
   const fin = S.books.filter(b => b.finishedAt && b.finishedAt.startsWith(String(thisYear()))).length;
   el.textContent = `${n} ${n === 1 ? "book" : "books"} on your shelves, ${reading} in progress, and ${fin} finished this year.`;
 }
+/* ---------- Choosing several books at once ---------- */
+S.selecting = false; S.sel = new Set();
+const CHECK = '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 7.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const selCls = b => (S.selecting && S.sel.has(b.id) ? " is-sel" : "");
+const selAria = b => (S.selecting ? ` aria-pressed="${S.sel.has(b.id)}"` : "");
+const selMark = b => (S.selecting ? `<span class="selmark" aria-hidden="true">${S.sel.has(b.id) ? CHECK : ""}</span>` : "");
+function setSelecting(on) {
+  S.selecting = on; S.selConfirm = false; if (!on) S.sel.clear();
+  document.documentElement.classList.toggle("selecting", on);
+  const t = $("#sel-toggle"); if (t) { t.textContent = on ? "Done" : "Select"; t.setAttribute("aria-pressed", String(on)); }
+  renderLibrary(); renderSelBar();
+}
+function renderSelBar() {
+  const bar = $("#selbar"); if (!bar) return;
+  bar.hidden = !S.selecting || S.view !== "library";
+  if (bar.hidden) return;
+  S.sel.forEach(id => { if (!getBook(id)) S.sel.delete(id); });
+  const n = S.sel.size, shown = filtered(), all = shown.length && shown.every(b => S.sel.has(b.id));
+  const chosen = [...S.sel].map(getBook).filter(Boolean);
+  const withCover = chosen.filter(b => b.coverUrl).length;
+  if (S.selConfirm && n) {
+    bar.innerHTML = `<div class="selbar-in"><span>Delete ${n} ${n === 1 ? "book" : "books"}, with ${n === 1 ? "its" : "their"} reviews and reading logs? This can’t be undone.</span>
+      <span class="selacts"><button class="btn" type="button" id="sel-del-no">Keep ${n === 1 ? "it" : "them"}</button>
+      <button class="btn danger" type="button" id="sel-del-yes">Delete ${n} ${n === 1 ? "book" : "books"}</button></span></div>`;
+    const yes = $("#sel-del-yes"); if (yes) yes.focus();
+    return;
+  }
+  S.selConfirm = false;
+  bar.innerHTML = `<div class="selbar-in">
+    <span class="selcount">${n ? `${n} ${n === 1 ? "book" : "books"} selected` : "Tap books to select them"}</span>
+    <button class="linkish" type="button" id="sel-all">${all ? "Clear selection" : "Select all"}</button>
+    <span class="selacts"><button class="btn" type="button" id="sel-find" ${n && !CJ.running ? "" : "disabled"}>Find covers</button>
+    <button class="btn" type="button" id="sel-rm" ${withCover ? "" : "disabled"}>Remove covers</button>
+    <button class="btn danger" type="button" id="sel-del" ${n ? "" : "disabled"}>Delete</button></span></div>`;
+}
+function removeCoversFor(books) {
+  let n = 0, kept = 0;
+  for (const b of books) {
+    if (b.coverUrl) { b.coverUrl = ""; n++; if (S.mode === "db") persist(b); }
+    if (b.cover) kept++;
+  }
+  if (S.mode === "local") saveLocalBooks();
+  toast(`Removed ${n} ${n === 1 ? "cover" : "covers"}.` + (kept ? ` Kept ${kept} ${kept === 1 ? "photo" : "photos"} you uploaded. Remove ${kept === 1 ? "it" : "those"} in Edit details.` : ""));
+}
+document.addEventListener("click", e => {
+  if (e.target.closest("#sel-toggle")) { setSelecting(!S.selecting); return; }
+  if (e.target.closest("#sel-all")) {
+    const shown = filtered(), all = shown.length && shown.every(b => S.sel.has(b.id));
+    shown.forEach(b => all ? S.sel.delete(b.id) : S.sel.add(b.id)); S.selConfirm = false;
+    renderLibrary(); renderSelBar(); return;
+  }
+  if (e.target.closest("#sel-del")) { S.selConfirm = true; renderSelBar(); return; }
+  if (e.target.closest("#sel-del-no")) { S.selConfirm = false; renderSelBar(); return; }
+  if (e.target.closest("#sel-del-yes")) {
+    const chosen = [...S.sel].map(getBook).filter(Boolean);
+    setSelecting(false);
+    deleteBooks(chosen).then(() => toast(`Deleted ${chosen.length} ${chosen.length === 1 ? "book" : "books"}.`));
+    return;
+  }
+  if (e.target.closest("#sel-rm")) {
+    if (CJ.running) { toast("Wait for the cover search to finish first."); return; }
+    removeCoversFor([...S.sel].map(getBook).filter(Boolean)); setSelecting(false); return;
+  }
+  if (e.target.closest("#sel-find")) {
+    const chosen = [...S.sel].map(getBook).filter(Boolean), need = chosen.filter(needsCover).length;
+    setSelecting(false);
+    if (!need) { toast(chosen.length === 1 ? "That book already has a cover." : "Those books already have covers."); return; }
+    toast(`Looking up covers for ${need} ${need === 1 ? "book" : "books"}…`);
+    findCovers(chosen); return;
+  }
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape" && S.selecting && !document.querySelector("dialog[open]")) setSelecting(false); });
+
 function renderLibrary() {
   renderSummary(); renderChips();
   $$("#view-toggle button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === S.libView)));
@@ -696,16 +787,16 @@ function renderLibrary() {
   if (!list.length) { out.innerHTML = `<p class="loading">No books match. Try a different search or filter.</p>`; return; }
   if (S.libView === "grid") {
     out.innerHTML = `<div class="grid">${list.map(b => `
-      <button class="cc" type="button" data-open="${b.id}" aria-label="${esc(b.title)}${b.author ? " by " + esc(b.author) : ""}">
-        ${coverHTML(b)}
+      <button class="cc${selCls(b)}" type="button" data-open="${b.id}"${selAria(b)} aria-label="${esc(b.title)}${b.author ? " by " + esc(b.author) : ""}">
+        ${coverHTML(b)}${selMark(b)}
         <span class="cc-t">${esc(b.title)}</span>
         <span class="cc-a">${esc(b.author)}</span>
         ${b.status === "reading" ? `<span class="bar"><i style="width:${pct(b)*100}%"></i></span>` : b.rating ? starsHTML(b.rating) : `<span class="cc-a">${STATUS[b.status]}</span>`}
       </button>`).join("")}</div>`;
   } else if (S.libView === "list") {
     out.innerHTML = `<div class="list">${list.map(b => `
-      <button class="lr" type="button" data-open="${b.id}">
-        ${coverHTML(b)}
+      <button class="lr${selCls(b)}" type="button" data-open="${b.id}"${selAria(b)}>
+        ${coverHTML(b)}${selMark(b)}
         <span><span class="lr-t">${esc(b.title)}</span><br><span class="lr-a">${esc(b.author) || "Unknown author"}</span></span>
         <span class="lr-r">${STATUS[b.status]}${b.status === "reading" ? `<span class="bar"><i style="width:${pct(b)*100}%"></i></span>` : b.rating ? starsHTML(b.rating) : ""}</span>
       </button>`).join("")}</div>`;
@@ -732,7 +823,7 @@ function renderShelf(list, out) {
   out.innerHTML = `<div class="shelves">${rows.map(r => `<div class="shelf"><div class="spines">${r.map(b => {
     const [w, h] = spineDims(b);
     const label = `${b.title}${b.author ? " by " + b.author : ""}, ${STATUS[b.status]}${b.status === "reading" ? " " + Math.round(pct(b)*100) + "%" : ""}`;
-    return `<button class="spine${b.status === "reading" ? " is-reading" : ""}" type="button" data-open="${b.id}" style="--c:${b.color};--fg:${fgFor(b.color)};width:${w}px;height:${h}px" aria-label="${esc(label)}" title="${esc(b.title)}">
+    return `<button class="spine${b.status === "reading" ? " is-reading" : ""}${selCls(b)}" type="button" data-open="${b.id}"${selAria(b)} style="--c:${b.color};--fg:${fgFor(b.color)};width:${w}px;height:${h}px" aria-label="${esc(label)}" title="${esc(b.title)}">
       ${b.status === "reading" ? `<span class="ribbon"></span>` : ""}<span class="sp-prog"><i style="width:${pct(b) > 0 ? Math.max(pct(b)*100, 4) : 0}%"></i></span>
       <span class="sp-text"><span class="sp-t">${esc(b.title)}</span>${b.author ? `<span class="sp-a">${esc(b.author)}</span>` : ""}</span></button>`;
   }).join("")}</div><div class="board"></div></div>`).join("")}</div>`;
@@ -1195,6 +1286,31 @@ dE.addEventListener("click", e => {
 });
 dE.addEventListener("close", () => { clearTimeout(olT); if (olCtl) olCtl.abort(); });
 
+/* ---------- Removing covers in bulk ---------- */
+function askRemoveCovers() {
+  const n = S.books.filter(b => b.coverUrl).length, photos = S.books.filter(b => b.cover).length;
+  if (!n && !photos) return;
+  $("#cover-confirm").innerHTML = `<div class="note" style="margin:14px 0 0"><p style="margin:0 0 10px;color:var(--ink)">Remove ${n} downloaded ${n === 1 ? "cover" : "covers"}? Those books go back to designed covers. Your books, reviews and progress stay as they are.</p>
+    ${photos ? `<label class="opt" style="margin:0 0 12px"><input type="checkbox" id="cover-photos"><span>Also remove the ${photos} ${photos === 1 ? "photo" : "photos"} you uploaded</span></label>` : ""}
+    <div class="row-inline"><button class="btn" type="button" id="cover-keep">Keep covers</button>
+    <button class="btn danger" type="button" id="cover-rm-yes">Remove covers</button></div></div>`;
+}
+function removeCovers(alsoPhotos) {
+  if (CJ.running) { toast("Wait for the cover search to finish first."); return; }
+  let n = 0;
+  for (const b of S.books) {
+    if (b.coverUrl || (alsoPhotos && b.cover)) {
+      b.coverUrl = ""; if (alsoPhotos) b.cover = "";
+      n++;
+      if (S.mode === "db") persist(b);
+    }
+  }
+  if (S.mode === "local") saveLocalBooks();
+  CJ.msg = "";
+  refresh();
+  toast(`Removed ${n} ${n === 1 ? "cover" : "covers"}.`);
+}
+
 /* ---------- Clearing books in bulk ---------- */
 function lastImport() {
   const batches = S.books.map(b => b.importBatch).filter(Boolean).sort();
@@ -1212,18 +1328,21 @@ function askClear(what) {
     <button class="btn danger" type="button" id="clear-yes" data-what="${what}">${what === "import" ? "Remove import" : "Delete all books"}</button></div></div>`;
   const yes = $("#clear-yes"); if (yes) yes.focus();
 }
-async function clearBooks(what) {
-  if (CJ.running) { toast("Wait for the cover search to finish first."); return; }
-  const gone = what === "import" ? lastImport() : S.books.slice();
-  if (!gone.length) return;
+async function deleteBooks(gone) {
   const ids = new Set(gone.map(b => b.id));
   S.books = S.books.filter(b => !ids.has(b.id));
   if (S.mode === "local") saveLocalBooks();
   else if (S.mode === "db") {
     for (const id of ids) { try { await S.booksCol.doc(id).delete(); } catch (e) { writeError(e); break; } }
   }
-  CJ.msg = "";
   refresh();
+}
+async function clearBooks(what) {
+  if (CJ.running) { toast("Wait for the cover search to finish first."); return; }
+  const gone = what === "import" ? lastImport() : S.books.slice();
+  if (!gone.length) return;
+  CJ.msg = "";
+  await deleteBooks(gone);
   toast(`${what === "import" ? "Removed" : "Deleted"} ${gone.length} ${gone.length === 1 ? "book" : "books"}.`);
 }
 
@@ -1453,10 +1572,14 @@ function renderSettings() {
       <div class="seg" role="group" aria-label="Default layout">${[["shelf","Shelf"],["grid","Covers"],["list","List"]].map(([k, l]) => `<button type="button" data-defview="${k}" aria-pressed="${p.view === k}">${l}</button>`).join("")}</div></div>
     <div class="set-sec"><h2>Import from Goodreads</h2>
       <p>In Goodreads, open My Books, choose Import and export, then Export library. Pick the CSV file it gives you here. Your shelves, ratings, reviews and read dates come along. You can also restore a BetterReads backup file.</p>
+      <label class="opt"><input type="checkbox" id="imp-covers" ${p.importCovers !== false ? "checked" : ""}><span>Add covers to imported books. Turn this off to import just the book details, with designed covers.</span></label>
       <button class="btn primary" type="button" id="imp-btn">Choose a file to import</button> <span class="saved-msg" id="imp-msg"></span></div>
     <div class="set-sec"><h2>Book covers</h2>
       <p>Look up covers on Open Library for books that don’t have one yet, like after a Goodreads import. Keep BetterReads open while it works.</p>
-      <button class="btn" type="button" id="cover-btn" ${CJ.running ? "disabled" : ""}>Find missing covers</button> <span class="saved-msg" id="cover-msg">${esc(CJ.msg)}</span></div>
+      <div class="row-inline"><button class="btn" type="button" id="cover-btn" ${CJ.running ? "disabled" : ""}>Find missing covers</button>
+      <button class="btn" type="button" id="cover-rm" ${S.books.some(b => b.coverUrl || b.cover) ? "" : "disabled"}>Remove all covers</button></div>
+      <p class="saved-msg" id="cover-msg" style="margin:8px 0 0">${esc(CJ.msg)}</p>
+      <div id="cover-confirm" aria-live="polite"></div></div>
     <div class="set-sec"><h2>Back up your library</h2>
       <p>Download everything, including reviews and reading logs, as a file you can keep. Use it to move your library to another browser or device.</p>
       <button class="btn" type="button" id="exp-btn">Download backup</button>
@@ -1481,7 +1604,13 @@ $("#view-settings").addEventListener("click", e => {
   if (t.closest("#clear-all")) { askClear("all"); return; }
   if (t.closest("#clear-keep")) { $("#clear-confirm").innerHTML = ""; return; }
   if (t.closest("#clear-yes")) { clearBooks(t.closest("#clear-yes").dataset.what); return; }
+  if (t.closest("#cover-rm")) { askRemoveCovers(); return; }
+  if (t.closest("#cover-keep")) { $("#cover-confirm").innerHTML = ""; return; }
+  if (t.closest("#cover-rm-yes")) { removeCovers($("#cover-photos") ? $("#cover-photos").checked : false); return; }
   if (t.closest("#exp-btn")) exportLib();
+});
+$("#view-settings").addEventListener("change", e => {
+  if (e.target.id === "imp-covers") setPref("importCovers", e.target.checked);
 });
 $("#view-settings").addEventListener("input", e => {
   if (e.target.id === "acc-in") { S.prefs.accent = e.target.value; applyPrefs(); savePrefs(); $("#acc-reset").disabled = false; }
@@ -1521,7 +1650,7 @@ $("#import-file").addEventListener("change", async e => {
   const fresh = incoming.filter(b => { const k = (b.title + "|" + b.author).toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 2000);
   fresh.forEach(b => { if (ids.has(b.id)) b.id = newId(); ids.add(b.id); });
   const batch = "imp-" + Date.now();
-  fresh.forEach(b => { b.importBatch = batch; });
+  fresh.forEach(b => { b.importBatch = batch; if (S.prefs.importCovers === false) { b.cover = ""; b.coverUrl = ""; } });
   if (!fresh.length) { if (msg) msg.textContent = incoming.length ? "Everything in that file is already in your library." : "No books found in that file."; return; }
   if (msg) msg.textContent = `Importing ${fresh.length} books…`;
   if (S.mode === "local") { S.books.push(...fresh); saveLocalBooks(); }
@@ -1544,7 +1673,7 @@ $("#import-file").addEventListener("change", async e => {
   if (msg) msg.textContent = `Imported ${fresh.length} ${fresh.length === 1 ? "book" : "books"}.`;
   toast(`Imported ${fresh.length} books into your library.`);
   refresh();
-  findCovers(fresh);
+  if (S.prefs.importCovers !== false) findCovers(fresh);
 });
 function fromGoodreads(r) {
   if (!r || !r.Title) return null;
@@ -1561,7 +1690,7 @@ function fromGoodreads(r) {
   const okIsbn = /^[\dX]{10,13}$/i.test(isbn) ? isbn : "";
   const b = normalizeBook({
     id: newId(), title: r.Title, author: r.Author, pages, status,
-    isbn: okIsbn, coverUrl: okIsbn ? `https://covers.openlibrary.org/b/isbn/${okIsbn}-M.jpg?default=false` : "",
+    isbn: okIsbn, coverUrl: okIsbn && S.prefs.importCovers !== false ? `https://covers.openlibrary.org/b/isbn/${okIsbn}-M.jpg?default=false` : "",
     grId: String(r["Book Id"] || "").replace(/\D/g, ""),
     rating: Number(r["My Rating"]) || 0, review, tags,
     format: /kindle|ebook|nook|epub/.test(binding) ? "ebook" : /audio/.test(binding) ? "audio" : "print",
@@ -1573,6 +1702,7 @@ function fromGoodreads(r) {
 
 /* ---------- navigation & refresh ---------- */
 function show(view) {
+  if (S.selecting && view !== "library") setSelecting(false);
   S.view = view;
   $$("nav.tabs button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.view === view)));
   ["library", "reading", "stats", "settings"].forEach(v => $("#view-" + v).hidden = v !== view);
@@ -1581,7 +1711,7 @@ function show(view) {
   try { window.scrollTo(0, 0); const sc = $(".app"); if (sc) sc.scrollTop = 0; } catch {}
 }
 function refresh(fromSnapshot) {
-  if (S.view === "library") renderLibrary();
+  if (S.view === "library") { renderLibrary(); if (S.selecting) renderSelBar(); }
   if (S.view === "reading") {
     const el = $("#view-reading");
     if (!(fromSnapshot && el.contains(document.activeElement) && document.activeElement.tagName === "INPUT")) renderReading();
@@ -1614,7 +1744,12 @@ $("#sort").addEventListener("change", e => { S.sort = e.target.value; renderLibr
 $("#view-toggle").addEventListener("click", e => { const b = e.target.closest("[data-v]"); if (b) { S.libView = b.dataset.v; renderLibrary(); } });
 $("#chips").addEventListener("click", e => { const c = e.target.closest("[data-f]"); if (c) { S.filter = c.dataset.f; renderLibrary(); } });
 document.querySelector("main").addEventListener("click", e => {
-  const o = e.target.closest("[data-open]"); if (o) { openDetail(o.dataset.open); return; }
+  const o = e.target.closest("[data-open]");
+  if (o && S.selecting && o.closest("#lib-results")) {
+    const id = o.dataset.open; S.sel.has(id) ? S.sel.delete(id) : S.sel.add(id); S.selConfirm = false;
+    renderLibrary(); renderSelBar(); return;
+  }
+  if (o) { openDetail(o.dataset.open); return; }
   const a = e.target.closest("[data-act='add']"); if (a) { openEdit(null); return; }
   const g = e.target.closest("[data-go]"); if (g) { show(g.dataset.go); return; }
   const s = e.target.closest("[data-start]");
