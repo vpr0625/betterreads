@@ -42,7 +42,6 @@ try { var bp = JSON.parse(localStorage.getItem("br-prefs") || "{}"); if (bp && b
 :root[data-theme="dark"]{--bg:#24050A;--surface:#330910;--ink:#F5E6CB;--muted:#C49C8E;--accent:#E4B34E;--on-accent:#24050A;--accent2:#F2C66D;--shelf:#6B2329;color-scheme:dark}
 *,*::before,*::after{box-sizing:inherit}
 :root{--side-w:236px}
-@media (max-width:760px){:root{--side-w:70px}}
 html,body{background:linear-gradient(to right,var(--surface) 0 var(--side-w),var(--line) var(--side-w) calc(var(--side-w) + 1px),transparent calc(var(--side-w) + 1px)) var(--bg)}
 :root.standalone{--top-safe:calc(env(safe-area-inset-top,0px) + 34px)}
 html{scroll-padding-top:var(--top-safe)}
@@ -83,17 +82,25 @@ nav.tabs button[aria-selected="true"] svg{color:var(--accent)}
 nav.tabs .short{display:none}
 .topbar{display:none}
 main{max-width:1080px;padding:30px 40px 80px}
+/* Phones: the sections move to a tab bar along the bottom, so the page gets the full width */
 @media (max-width:760px){
-  .side{padding:14px 5px;gap:0}
+  html,body{background:var(--bg)}
+  body::before{background:var(--bg)}
+  .app{grid-template-columns:minmax(0,1fr)}
+  .side{position:fixed;top:auto;left:0;right:0;bottom:0;height:auto;align-self:auto;z-index:30;overflow:visible;
+    padding:6px 8px max(env(safe-area-inset-bottom,0px),8px);gap:0;box-shadow:0 -1px 0 var(--line),0 -6px 18px -12px rgba(0,0,0,.25)}
   .side .mark,.side-add{display:none}
-  nav.tabs{gap:4px}
-  nav.tabs button{flex-direction:column;gap:5px;padding:10px 2px;font-size:11px;text-align:center}
+  nav.tabs{flex-direction:row;gap:4px}
+  nav.tabs button{flex:1 1 0;min-width:0;flex-direction:column;gap:4px;padding:7px 2px 5px;font-size:11px;text-align:center;border-radius:10px}
+  nav.tabs button:hover{background:none}
+  nav.tabs button[aria-selected="true"]{background:none;color:var(--accent)}
   nav.tabs .full{display:none}
   nav.tabs .short{display:inline}
+  #toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
   .topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px 0}
   .topbar .mark b{font-size:1.3rem}
   .topbar .btn{padding:7px 11px;font-size:.88rem}
-  main{padding:18px 16px 80px}
+  main{padding:18px 16px calc(100px + env(safe-area-inset-bottom,0px))}
   #view-settings .palettes,#view-settings .fonts{grid-template-columns:repeat(2,minmax(0,1fr))}
   #view-settings .pal .pv{height:60px}
 }
@@ -408,7 +415,7 @@ const FONTS = {
   friendly:   { name: "Friendly",   stack: '"Nunito", "Trebuchet MS", Verdana, sans-serif', size: 16, note: "Nunito" },
   typewriter: { name: "Typewriter", stack: '"Courier Prime", "Courier New", Courier, monospace', size: 16, note: "Courier Prime" },
 };
-const APP_VERSION = "6"; // shown at the bottom of Settings, so you can tell which version your phone is running
+const APP_VERSION = "7"; // shown at the bottom of Settings, so you can tell which version your phone is running
 const OL_COVER_RE = /^https:\/\/covers\.openlibrary\.org\/b\/(id|isbn)\/[0-9X]+-[SML]\.jpg(\?default=false)?$/;
 const DEFAULT_PREFS = { v: 3, palette: "leather", mode: "light", font: "classic", accent: "", view: "shelf", goal: 24 };
 
