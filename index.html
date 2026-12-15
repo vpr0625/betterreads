@@ -381,8 +381,8 @@ dialog[open]{display:flex;flex-direction:column}
       </div>
       <select id="sort" aria-label="Sort by">
         <option value="added">Recently added</option>
-        <option value="title" selected>Title</option>
-        <option value="author">Author</option>
+        <option value="title">Title</option>
+        <option value="author" selected>Author</option>
         <option value="rating">Your rating</option>
         <option value="progress">Progress</option>
         <option value="finished">Date finished</option>
@@ -437,7 +437,7 @@ const FONTS = {
   friendly:   { name: "Friendly",   stack: '"Nunito", "Trebuchet MS", Verdana, sans-serif', size: 16, note: "Nunito" },
   typewriter: { name: "Typewriter", stack: '"Courier Prime", "Courier New", Courier, monospace', size: 16, note: "Courier Prime" },
 };
-const APP_VERSION = "18"; // shown at the bottom of Settings, so you can tell which version your phone is running
+const APP_VERSION = "19"; // shown at the bottom of Settings, so you can tell which version your phone is running
 const OL_COVER_RE = /^https:\/\/covers\.openlibrary\.org\/b\/(id|isbn)\/[0-9X]+-[SML]\.jpg(\?default=false)?$/;
 const DEFAULT_PREFS = { v: 3, palette: "leather", mode: "light", font: "classic", accent: "", view: "shelf", goal: 24, importCovers: true };
 
@@ -458,7 +458,7 @@ const S = {
   books: [], prefs: migratePrefs(LS.get("br-prefs")),
   mode: "loading", ready: false, confirmed: false,
   db: null, uid: null, booksCol: null, prefsRef: null, downloads: null,
-  view: "library", filter: "all", sort: "title", q: "",
+  view: "library", filter: "all", sort: "author", q: "",
   openId: null, editId: null, editDraft: null,
 };
 S.libView = S.prefs.view;
@@ -686,7 +686,7 @@ function filtered() {
   const by = {
     added: (a, b) => b.addedAt - a.addedAt,
     title: byTitle,
-    author: (a, b) => lastName(a.author).localeCompare(lastName(b.author)) || byTitle(a, b),
+    author: byAuthor,
     rating: (a, b) => b.rating - a.rating || byTitle(a, b),
     progress: (a, b) => pct(b) - pct(a),
     finished: (a, b) => (b.finishedAt || "").localeCompare(a.finishedAt || ""),
@@ -696,6 +696,21 @@ function filtered() {
 // Sort titles the way libraries do: "The Count of Monte Cristo" files under C
 const titleKey = t => String(t || "").trim().replace(/^(the|a|an)\s+(?=\S)/i, "");
 const byTitle = (a, b) => titleKey(a.title).localeCompare(titleKey(b.title), undefined, { sensitivity: "base", numeric: true }) || a.title.localeCompare(b.title);
+// Sort authors by last name, then first name: "Le Guin, Ursula K." and "King, Martin Luther Jr."
+const PARTICLES = new Set(["le", "la", "de", "du", "des", "del", "della", "di", "da", "van", "von", "der", "den", "ten", "ter", "st.", "st", "mac"]);
+function authorKey(name) {
+  const w = String(name || "").trim().split(/\s+/).filter(Boolean);
+  if (!w.length) return "";
+  if (w.length > 1 && /^(jr|sr|ii|iii|iv|v)\.?,?$/i.test(w[w.length - 1])) w.pop();
+  let i = w.length - 1;
+  while (i > 1 && PARTICLES.has(w[i - 1].toLowerCase())) i--;
+  return w.slice(i).join(" ") + " " + w.slice(0, i).join(" ");
+}
+const byAuthor = (a, b) => {
+  const ka = authorKey(a.author), kb = authorKey(b.author);
+  if (!ka !== !kb) return ka ? -1 : 1; // books with no author go last
+  return ka.localeCompare(kb, undefined, { sensitivity: "base" }) || byTitle(a, b);
+};
 const lastName = a => (a || "").trim().split(/\s+/).pop() || "";
 
 function renderChips() {
