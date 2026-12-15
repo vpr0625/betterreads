@@ -316,7 +316,11 @@ dialog[open]{display:flex;flex-direction:column}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .d-sec{padding:16px 0;border-top:1px solid var(--line)}
 .history{list-style:none;margin:0;padding:0;font-size:.9rem}
-.history li{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px dashed var(--line)}
+.history li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:3px 0;border-bottom:1px dashed var(--line)}
+.h-r{display:flex;align-items:center;gap:4px}
+.h-x{border:0;background:none;width:32px;height:32px;border-radius:6px;color:var(--muted);font-size:1.15rem;line-height:1}
+.h-x:hover{background:var(--wash);color:var(--ink)}
+.h-actions{margin-top:10px;font-size:.92rem}
 .history li:last-child{border-bottom:0}
 .swatches{display:flex;flex-wrap:wrap;gap:8px}
 .sw{width:32px;height:32px;border-radius:50%;border:2px solid transparent;background:var(--c);padding:0;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
@@ -450,7 +454,7 @@ const FONTS = {
   friendly:   { name: "Friendly",   stack: '"Nunito", "Trebuchet MS", Verdana, sans-serif', size: 16, note: "Nunito" },
   typewriter: { name: "Typewriter", stack: '"Courier Prime", "Courier New", Courier, monospace', size: 16, note: "Courier Prime" },
 };
-const APP_VERSION = "20"; // shown at the bottom of Settings, so you can tell which version your phone is running
+const APP_VERSION = "21"; // shown at the bottom of Settings, so you can tell which version your phone is running
 const OL_COVER_RE = /^https:\/\/covers\.openlibrary\.org\/b\/(id|isbn)\/[0-9X]+-[SML]\.jpg(\?default=false)?$/;
 const DEFAULT_PREFS = { v: 3, palette: "leather", mode: "light", font: "classic", accent: "", view: "shelf", goal: 24, importCovers: true };
 
@@ -1059,14 +1063,42 @@ function renderDetailLive() {
         <button class="fav" type="button" id="d-fav" aria-pressed="${b.favorite}">${b.favorite ? "♥ Favorite" : "♡ Add to favorites"}</button>
       </div>
     </div>`;
-  const hist = b.sessions.slice().reverse().slice(0, 30);
-  $("#d-history", dD).innerHTML = `<h3>Reading log</h3>${hist.length
-    ? `<ul class="history">${hist.map(s => { const dlt = s.to - s.from; return `<li><span>${fmtDate(s.d)}</span><span class="muted">${b.pages > 0 ? `Pages ${s.from}–${s.to}` : `${s.from}% to ${s.to}%`} (${dlt >= 0 ? "+" : ""}${dlt})</span></li>`; }).join("")}</ul>`
+  const n = b.sessions.length;
+  const hist = b.sessions.map((s, i) => ({ s, i })).reverse().slice(0, 30);
+  $("#d-history", dD).innerHTML = `<h3>Reading log</h3>${n
+    ? `<ul class="history">${hist.map(({ s, i }) => { const dlt = s.to - s.from; return `<li><span>${fmtDate(s.d)}</span><span class="h-r"><span class="muted">${b.pages > 0 ? `Pages ${s.from}–${s.to}` : `${s.from}% to ${s.to}%`} (${dlt >= 0 ? "+" : ""}${dlt})</span><button class="h-x" type="button" data-hdel="${i}" aria-label="Remove the ${fmtDate(s.d)} entry">×</button></span></li>`; }).join("")}</ul>
+      <div class="h-actions"><button class="linkish" type="button" id="d-hclear">Clear reading log${b.status === "finished" ? "" : " and reset progress"}</button></div>
+      <div id="d-hconfirm" aria-live="polite"></div>`
     : `<p class="muted" style="margin:0;font-size:.92rem">Each time you update your progress, it’s logged here.</p>`}`;
 }
 dD.addEventListener("click", e => {
   if (e.target === dD || e.target.closest("[data-close]")) { dD.close(); return; }
   const b = getBook(S.openId); if (!b) return;
+  const hd = e.target.closest("[data-hdel]");
+  if (hd) {
+    const i = Number(hd.dataset.hdel), entry = b.sessions[i]; if (!entry) return;
+    const wasLast = i === b.sessions.length - 1;
+    b.sessions.splice(i, 1);
+    // Removing the latest entry steps your page back to where that session began
+    if (wasLast && b.status !== "finished") b.currentPage = int(entry.from, 0, maxOf(b));
+    if (!b.sessions.length) { b.lastReadAt = 0; if (b.status === "want") b.startedAt = ""; }
+    persist(b); refresh(); renderDetailLive();
+    toast(`Removed the ${fmtDate(entry.d)} entry.`); return;
+  }
+  if (e.target.closest("#d-hclear")) {
+    const n = b.sessions.length;
+    $("#d-hconfirm", dD).innerHTML = `<div class="note" style="margin:12px 0 0"><p style="margin:0 0 10px;color:var(--ink)">Clear ${n === 1 ? "this entry" : `all ${n} entries`}${b.status === "finished" ? "? The book stays marked as finished." : " and put your progress back to the start?"}</p>
+      <div class="row-inline"><button class="btn" type="button" id="d-hclear-no">Keep the log</button><button class="btn danger" type="button" id="d-hclear-yes">Clear log</button></div></div>`;
+    return;
+  }
+  if (e.target.closest("#d-hclear-no")) { $("#d-hconfirm", dD).innerHTML = ""; return; }
+  if (e.target.closest("#d-hclear-yes")) {
+    b.sessions = []; b.lastReadAt = 0;
+    if (b.status !== "finished") b.currentPage = 0;
+    if (b.status === "want") b.startedAt = "";
+    persist(b); refresh(); renderDetailLive();
+    toast(b.status === "finished" ? "Reading log cleared." : "Reading log cleared and progress reset."); return;
+  }
   const st = e.target.closest("[data-status]");
   if (st) { setStatus(b, st.dataset.status); renderDetailLive(); return; }
   const r = e.target.closest("[data-rate]");
