@@ -454,15 +454,17 @@ const FONTS = {
   friendly:   { name: "Friendly",   stack: '"Nunito", "Trebuchet MS", Verdana, sans-serif', size: 16, note: "Nunito" },
   typewriter: { name: "Typewriter", stack: '"Courier Prime", "Courier New", Courier, monospace', size: 16, note: "Courier Prime" },
 };
-const APP_VERSION = "21"; // shown at the bottom of Settings, so you can tell which version your phone is running
+const APP_VERSION = "22"; // shown at the bottom of Settings, so you can tell which version your phone is running
 const OL_COVER_RE = /^https:\/\/covers\.openlibrary\.org\/b\/(id|isbn)\/[0-9X]+-[SML]\.jpg(\?default=false)?$/;
-const DEFAULT_PREFS = { v: 3, palette: "leather", mode: "light", font: "classic", accent: "", view: "shelf", goal: 24, importCovers: true };
+const DEFAULT_PREFS = { v: 3, palette: "leather", mode: "light", font: "classic", accent: "", view: "shelf", goal: 24, importCovers: true, sort: "author" };
 
 const CAN_STORE = (() => { try { localStorage.setItem("__br", "1"); localStorage.removeItem("__br"); return true; } catch { return false; } })();
+const SORTS = ["added", "title", "author", "rating", "progress", "finished"];
 function migratePrefs(saved) {
   const p = { ...DEFAULT_PREFS, ...(saved && typeof saved === "object" ? saved : {}) };
   if (!saved || !saved.v) { if (p.palette === "room") p.palette = "leather"; }
   if (p.mode !== "dark") p.mode = "light";
+  if (!SORTS.includes(p.sort)) p.sort = "author";
   p.v = 3;
   return p;
 }
@@ -479,6 +481,7 @@ const S = {
   openId: null, editId: null, editDraft: null,
 };
 S.libView = S.prefs.view;
+S.sort = S.prefs.sort;
 
 /* ---------- helpers ---------- */
 const pad2 = n => String(n).padStart(2, "0");
@@ -644,7 +647,7 @@ async function connect() {
       if (!snap.exists || prefsT) return;
       S.prefs = migratePrefs(JSON.parse(JSON.stringify(snap.data() || {})));
       LS.set("br-prefs", S.prefs); applyPrefs();
-      if (!S.prefsLoaded) { S.prefsLoaded = true; S.libView = S.prefs.view; if (S.view === "library") renderLibrary(); }
+      if (!S.prefsLoaded) { S.prefsLoaded = true; S.libView = S.prefs.view; S.sort = S.prefs.sort; $("#sort").value = S.sort; if (S.view === "library") renderLibrary(); }
       if (S.view === "settings" && !$("#view-settings").contains(document.activeElement)) renderSettings();
     }, () => {});
   } else {
@@ -1850,7 +1853,8 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && document.d
 phoneMQ.addEventListener("change", () => setMenu(false));
 $$(".add-btn").forEach(b => b.addEventListener("click", () => openEdit(null)));
 $("#q").addEventListener("input", e => { S.q = e.target.value; renderLibrary(); });
-$("#sort").addEventListener("change", e => { S.sort = e.target.value; renderLibrary(); });
+$("#sort").value = S.sort;
+$("#sort").addEventListener("change", e => { S.sort = SORTS.includes(e.target.value) ? e.target.value : "author"; setPref("sort", S.sort); renderLibrary(); });
 $("#view-toggle").addEventListener("click", e => { const b = e.target.closest("[data-v]"); if (b) { S.libView = b.dataset.v; renderLibrary(); } });
 $("#chips").addEventListener("click", e => { const c = e.target.closest("[data-f]"); if (c) { S.filter = c.dataset.f; renderLibrary(); } });
 document.querySelector("main").addEventListener("click", e => {
