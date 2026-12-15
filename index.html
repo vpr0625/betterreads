@@ -199,6 +199,18 @@ select{border:1px solid var(--line-strong);border-radius:8px;background:var(--su
 
 /* List */
 .list{border-top:1px solid var(--line)}
+.now-card{display:grid;grid-template-columns:84px minmax(0,1fr);gap:18px;padding:16px;margin:0 0 24px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.now-card .cover{width:84px;font-size:10px;cursor:pointer}
+.now-k{margin:0 0 2px;font-size:.82rem;color:var(--muted)}
+.now-card h2{margin:0;font-size:1.2rem;line-height:1.25}
+.now-card h2 button{border:0;background:none;padding:0;text-align:left;font-weight:600}
+.now-card h2 button:hover{text-decoration:underline;text-underline-offset:3px}
+.now-a{font-size:.92rem}
+.now-card .big-bar{margin:10px 0 4px}
+.now-p{font-size:.88rem}
+.now-card .log{margin-top:8px}
+.now-more{margin-top:10px;font-size:.9rem;color:var(--muted)}
+@media (max-width:420px){.now-card{grid-template-columns:64px minmax(0,1fr);gap:14px;padding:14px}.now-card .cover{width:64px;font-size:8px}}
 .lr{position:relative;display:grid;grid-template-columns:44px 1fr auto;gap:14px;align-items:center;width:100%;border:0;border-bottom:1px solid var(--line);background:none;padding:12px 4px;text-align:left}
 .lr:hover{background:var(--wash)}
 .lr .cover{width:44px;font-size:7px}
@@ -374,6 +386,7 @@ dialog[open]{display:flex;flex-direction:column}
   <section class="view" id="view-library">
     <h1>Your library</h1>
     <p class="lede" id="lib-summary">Opening your library…</p>
+    <div id="now-card"></div>
     <div class="toolbar">
       <div class="search">
         <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M11 11l3.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
@@ -437,7 +450,7 @@ const FONTS = {
   friendly:   { name: "Friendly",   stack: '"Nunito", "Trebuchet MS", Verdana, sans-serif', size: 16, note: "Nunito" },
   typewriter: { name: "Typewriter", stack: '"Courier Prime", "Courier New", Courier, monospace', size: 16, note: "Courier Prime" },
 };
-const APP_VERSION = "19"; // shown at the bottom of Settings, so you can tell which version your phone is running
+const APP_VERSION = "20"; // shown at the bottom of Settings, so you can tell which version your phone is running
 const OL_COVER_RE = /^https:\/\/covers\.openlibrary\.org\/b\/(id|isbn)\/[0-9X]+-[SML]\.jpg(\?default=false)?$/;
 const DEFAULT_PREFS = { v: 3, palette: "leather", mode: "light", font: "classic", accent: "", view: "shelf", goal: 24, importCovers: true };
 
@@ -520,6 +533,7 @@ function normalizeBook(o) {
     startedAt: dateStr(o.startedAt),
     finishedAt: dateStr(o.finishedAt),
     sessions,
+    lastReadAt: Number(o.lastReadAt) > 0 ? Number(o.lastReadAt) : 0,
   };
 }
 
@@ -802,8 +816,32 @@ document.addEventListener("click", e => {
 });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && S.selecting && !document.querySelector("dialog[open]")) setSelecting(false); });
 
+function renderNowCard() {
+  const el = $("#now-card"); if (!el) return;
+  if (el.contains(document.activeElement) && document.activeElement.tagName === "INPUT") return;
+  const reads = S.ready ? currentReads() : [];
+  const b = reads[0];
+  if (!b || S.q.trim()) { el.innerHTML = ""; return; }
+  const more = reads.length - 1, last = lastRead(b);
+  el.innerHTML = `<section class="now-card" aria-label="Continue reading">
+    <div data-open="${b.id}">${coverHTML(b)}</div>
+    <div class="now-body">
+      <p class="now-k">Continue reading</p>
+      <h2><button type="button" data-open="${b.id}">${esc(b.title)}</button></h2>
+      <div class="muted now-a">${esc(b.author)}</div>
+      <div class="big-bar"><i style="width:${pct(b) * 100}%"></i></div>
+      <div class="muted now-p">${progressText(b)}${b.pages > 0 ? `, ${Math.round(pct(b) * 100)}%` : ""}${last ? `. Last read ${fmtDate(last)}` : ""}</div>
+      <form class="log" data-log="${b.id}">
+        <label for="now-${b.id}">${b.pages > 0 ? "I’m on page" : "I’m at"}</label>
+        <input id="now-${b.id}" type="number" inputmode="numeric" min="0" max="${maxOf(b)}" value="${b.currentPage || ""}" placeholder="${b.pages > 0 ? "page" : "%"}">${b.pages > 0 ? "" : `<span class="muted">%</span>`}
+        <button class="btn primary" type="submit">Update</button>
+      </form>
+      ${more ? `<button class="linkish now-more" type="button" data-go="reading">${more} more in progress</button>` : ""}
+    </div></section>`;
+  fitCoverTitles(el);
+}
 function renderLibrary() {
-  renderSummary(); renderChips();
+  renderSummary(); renderChips(); renderNowCard();
   $$("#view-toggle button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === S.libView)));
   const out = $("#lib-results");
   const hasBooks = S.books.length > 0;
@@ -871,7 +909,7 @@ ro.observe($("#lib-results"));
 function renderReading() {
   const el = $("#view-reading");
   if (!S.ready || (!S.confirmed && !S.books.length)) { el.innerHTML = `<h1>Reading now</h1><p class="loading">Opening your library…</p>`; return; }
-  const reading = S.books.filter(b => b.status === "reading").sort((a, b) => lastRead(b).localeCompare(lastRead(a)));
+  const reading = currentReads();
   const want = S.books.filter(b => b.status === "want").sort((a, b) => b.addedAt - a.addedAt).slice(0, 12);
   const streak = calcStreak();
   let h = `<h1>Reading now</h1><p class="lede">${reading.length
@@ -907,6 +945,9 @@ function renderReading() {
   fitCoverTitles(el);
 }
 const lastRead = b => (b.sessions.length ? b.sessions[b.sessions.length - 1].d : "");
+// Most recently read first: the last progress update, then the last reading day, then when it was started or added
+const readRank = b => b.lastReadAt || Date.parse((lastRead(b) || b.startedAt || "1970-01-01") + "T12:00:00") || b.addedAt || 0;
+const currentReads = () => S.books.filter(b => b.status === "reading").sort((a, b) => readRank(b) - readRank(a) || (b.addedAt - a.addedAt));
 function calcStreak() {
   const days = new Set(); S.books.forEach(b => b.sessions.forEach(s => days.add(s.d)));
   const d = new Date(); let n = 0;
@@ -926,6 +967,7 @@ function logProgress(b, v) {
   if (last && last.d === t) last.to = v; else b.sessions.push({ d: t, from: prev, to: v });
   if (b.sessions.length > 400) b.sessions = b.sessions.slice(-400);
   b.currentPage = v;
+  b.lastReadAt = Date.now();
   if (v >= max) {
     b.status = "finished"; b.finishedAt = b.finishedAt || t; b.startedAt = b.startedAt || (b.sessions[0] && b.sessions[0].d) || t;
     toast(`Finished “${b.title}”. Nice work. Leave a review while it’s fresh.`);
@@ -939,7 +981,7 @@ function setStatus(b, s) {
   if (b.status === s) return;
   const t = today();
   b.status = s;
-  if (s === "reading") { b.startedAt = b.startedAt || t; b.finishedAt = ""; if (b.currentPage >= maxOf(b)) b.currentPage = 0; }
+  if (s === "reading") { b.lastReadAt = Date.now(); b.startedAt = b.startedAt || t; b.finishedAt = ""; if (b.currentPage >= maxOf(b)) b.currentPage = 0; }
   if (s === "finished") { b.finishedAt = b.finishedAt || t; b.startedAt = b.startedAt || t; b.currentPage = maxOf(b); }
   if (s === "want") { b.finishedAt = ""; }
   persist(b); refresh();
@@ -1795,6 +1837,7 @@ document.querySelector("main").addEventListener("submit", e => {
   const f = e.target.closest("[data-log]"); if (!f) return;
   e.preventDefault();
   const b = getBook(f.dataset.log); const v = f.querySelector("input").value;
+  if (document.activeElement && f.contains(document.activeElement)) document.activeElement.blur();
   if (b && v !== "") logProgress(b, v);
 });
 $$(".mark").forEach(m => m.addEventListener("click", e => { e.preventDefault(); show("library"); setMenu(false); }));
