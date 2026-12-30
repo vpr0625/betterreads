@@ -509,7 +509,7 @@ const FONTS = {
   friendly:   { name: "Friendly",   stack: '"Nunito", "Trebuchet MS", Verdana, sans-serif', size: 16, note: "Nunito" },
   typewriter: { name: "Typewriter", stack: '"Courier Prime", "Courier New", Courier, monospace', size: 16, note: "Courier Prime" },
 };
-const APP_VERSION = "27"; // shown at the bottom of Settings, so you can tell which version your phone is running
+const APP_VERSION = "28"; // shown at the bottom of Settings, so you can tell which version your phone is running
 const OL_COVER_RE = /^https:\/\/covers\.openlibrary\.org\/b\/(id|isbn)\/[0-9X]+-[SML]\.jpg(\?default=false)?$/;
 const DEFAULT_PREFS = { v: 3, palette: "leather", mode: "light", font: "classic", accent: "", view: "shelf", goal: 24, importCovers: true, sort: "author" };
 
@@ -878,20 +878,56 @@ async function makeCode(user, ref) {
     catch (e) { if (!e || e.code !== "permission-denied") return; } // taken: try another code
   }
 }
-function sharedPayload() {
+function sharedBooks() {
   const vis = S.books.filter(b => !b.private);
-  const reading = vis.filter(b => b.status === "reading").sort((a, b) => readRank(b) - readRank(a)).slice(0, 10)
-    .map(b => ({ id: b.id, title: b.title, author: b.author, pages: b.pages, currentPage: b.currentPage, coverUrl: b.coverUrl, color: b.color, at: readRank(b) }));
-  const finished = vis.filter(b => b.status === "finished" && b.finishedAt).sort((a, b) => b.finishedAt.localeCompare(a.finishedAt)).slice(0, 12)
-    .map(b => ({ id: b.id, title: b.title, author: b.author, rating: b.rating, finishedAt: b.finishedAt, coverUrl: b.coverUrl, color: b.color, review: SOC.shareReviews ? b.review.slice(0, 600) : "" }));
-  return { name: SOC.name, photo: SOC.photo, genres: SOC.genres, reading, finished };
+  return {
+    reading: vis.filter(b => b.status === "reading").sort((a, b) => readRank(b) - readRank(a)).slice(0, 10),
+    finished: vis.filter(b => b.status === "finished" && b.finishedAt).sort((a, b) => b.finishedAt.localeCompare(a.finishedAt)).slice(0, 12),
+  };
+}
+// Covers you uploaded are too big to send with every update, so friends get a small copy of each (about 5 KB)
+const THUMBS = new Map();
+const thumbOf = b => { const t = THUMBS.get(b.id); return b.cover && t && t.src === b.cover ? t.small : ""; };
+const cleanThumb = v => (typeof v === "string" && v.length < 16000 ? cleanPhoto(v) : "");
+function shrinkCover(src) {
+  return new Promise(res => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const c = document.createElement("canvas"); c.width = 120; c.height = 180;
+        c.getContext("2d").drawImage(img, 0, 0, 120, 180);
+        let q = .75, out = c.toDataURL("image/jpeg", q);
+        while (out.length >= 14000 && q > .2) { q -= .1; out = c.toDataURL("image/jpeg", q); }
+        res(cleanThumb(out));
+      } catch { res(""); }
+    };
+    img.onerror = () => res("");
+    img.src = src;
+  });
+}
+async function makeThumbs() {
+  const { reading, finished } = sharedBooks(); let made = 0;
+  for (const b of [...reading, ...finished]) {
+    const t = THUMBS.get(b.id);
+    if (b.cover && !(t && t.src === b.cover)) { const src = b.cover; THUMBS.set(b.id, { src, small: await shrinkCover(src) }); made++; }
+  }
+  return made;
+}
+function sharedPayload() {
+  const { reading, finished } = sharedBooks();
+  const base = b => ({ id: b.id, title: b.title, author: b.author, coverUrl: b.coverUrl, thumb: thumbOf(b), color: b.color });
+  return { name: SOC.name, photo: SOC.photo, genres: SOC.genres,
+    reading: reading.map(b => ({ ...base(b), pages: b.pages, currentPage: b.currentPage, at: readRank(b) })),
+    finished: finished.map(b => ({ ...base(b), rating: b.rating, finishedAt: b.finishedAt, review: SOC.shareReviews ? b.review.slice(0, 600) : "" })) };
 }
 function schedulePublish() {
   if (S.mode !== "db" || !SOC.me || !SOC.loaded || !S.confirmed) return;
   clearTimeout(SOC.pubT); SOC.pubT = setTimeout(publishShared, 2500);
 }
-function publishShared() {
-  if (!SOC.me || !SOC.loaded || S.mode !== "db") return;
+async function publishShared() {
+  const who = SOC.me;
+  if (await makeThumbs()) renderAccountSoon();
+  if (!SOC.me || SOC.me !== who || !SOC.loaded || S.mode !== "db") return;
   const p = sharedPayload(), sig = JSON.stringify(p);
   if (sig === SOC.lastPub) return;
   SOC.lastPub = sig;
@@ -965,7 +1001,7 @@ function friendBook(x) {
   x = x && typeof x === "object" ? x : {};
   const pages = int(x.pages, 0, 20000);
   return { id: typeof x.id === "string" && /^[A-Za-z0-9_\-]{1,80}$/.test(x.id) ? x.id : "", title: str(x.title, 300) || "Untitled", author: str(x.author, 200), pages, currentPage: int(x.currentPage, 0, pages > 0 ? pages : 100),
-    color: hex(x.color) ? x.color : "#5A1A20", coverUrl: typeof x.coverUrl === "string" && OL_COVER_RE.test(x.coverUrl) ? x.coverUrl : "", cover: "",
+    color: hex(x.color) ? x.color : "#5A1A20", coverUrl: typeof x.coverUrl === "string" && OL_COVER_RE.test(x.coverUrl) ? x.coverUrl : "", cover: cleanThumb(x.thumb),
     rating: Math.max(0, Math.min(5, Math.round((Number(x.rating) || 0) * 2) / 2)), finishedAt: dateStr(x.finishedAt), review: str(x.review, 600), at: Number(x.at) || 0 };
 }
 function updatesOf(uid, name, photo, sh) {
@@ -1255,11 +1291,11 @@ document.addEventListener("error", e => {
   if (t && t.tagName === "IMG" && t.closest(".cover, .ol-thumb")) t.remove();
 }, true);
 function fitCoverTitles(root) {
-  for (const el of (root || document).querySelectorAll(".g-t")) {
-    el.style.fontSize = ""; el.style.overflowWrap = "";
+  for (const el of (root || document).querySelectorAll(".g-t, .g-a")) {
+    el.style.fontSize = ""; el.style.overflowWrap = "normal";
     if (!el.clientWidth) continue;
     let size = parseFloat(getComputedStyle(el).fontSize), guard = 0;
-    while (el.scrollWidth > el.clientWidth + 1 && size > 8 && guard++ < 30) { size -= .5; el.style.fontSize = size + "px"; }
+    while (el.scrollWidth > el.clientWidth + .5 && size > 3 && guard++ < 40) { size -= size > 9 ? .5 : .25; el.style.fontSize = size + "px"; }
     if (el.scrollWidth > el.clientWidth + 1) el.style.overflowWrap = "anywhere";
   }
 }
