@@ -25,6 +25,9 @@ try { var bp = JSON.parse(localStorage.getItem("br-prefs") || "{}"); if (bp && b
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400;1,6..72,600&family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Instrument+Sans:wght@400;600&family=Courier+Prime:wght@400;700&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <style>
 :root{
   box-sizing:border-box;
@@ -111,6 +114,21 @@ h3{font-size:1.05rem;margin:0 0 8px;font-weight:600}
 .lede{margin:0 0 22px;color:var(--muted);max-width:62ch}
 .opt{display:flex;gap:10px;align-items:flex-start;margin:0 0 14px;font-size:.95rem;color:var(--muted);max-width:60ch}
 .opt input{margin-top:5px;width:18px;height:18px;flex:none;accent-color:var(--accent)}
+.acct-form{max-width:420px}
+.txt{padding:9px 11px;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface);min-height:40px;min-width:0;flex:1 1 180px;max-width:320px}
+.code{font-size:1.15em;letter-spacing:.08em;color:var(--ink)}
+.soc-list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.soc-list li{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line)}
+.soc-name{font-weight:600}
+.soc-sub{font-size:.88rem}
+.fu-list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.fu{display:grid;grid-template-columns:48px minmax(0,1fr);gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}
+.fu .cover{width:48px;font-size:7px}
+.fu-line{margin:0 0 6px;line-height:1.35}
+.fu-t{font-style:italic}
+.fu-meta{margin:4px 0 0;font-size:.88rem}
+.fu-body .bar{max-width:320px}
+.fu-review{margin:8px 0 0;font-size:.92rem;color:var(--muted);white-space:pre-line;overflow-wrap:anywhere}
 .note{border-left:3px solid var(--accent2);padding:6px 12px;margin:0 0 18px;background:var(--wash);font-size:.92rem}
 
 /* Toolbar */
@@ -370,6 +388,7 @@ dialog[open]{display:flex;flex-direction:column}
       <button role="tab" data-view="library" aria-selected="true" aria-label="Library"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="4" height="16" rx="1"/><rect x="8.5" y="6" width="4" height="14" rx="1"/><path d="M14.5 7.2l3.6-1 3 12.6-3.6 1z"/></svg><span class="full">Library</span><span class="short" aria-hidden="true">Library</span></button>
       <button role="tab" data-view="reading" aria-selected="false" aria-label="Reading now"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3 5v13c4-.5 7 0 9 1.5 2-1.5 5-2 9-1.5V5c-4-.5-7 0-9 1.5z"/><path d="M12 6.5v13"/></svg><span class="full">Reading now</span><span class="short" aria-hidden="true">Reading</span></button>
       <button role="tab" data-view="stats" aria-selected="false" aria-label="Stats"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 20h16"/><path d="M7 16v-5M12 16V6M17 16v-8"/></svg><span class="full">Stats</span><span class="short" aria-hidden="true">Stats</span></button>
+      <button role="tab" data-view="account" aria-selected="false" aria-label="Account"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M4.8 20c.9-3.7 3.7-5.6 7.2-5.6s6.3 1.9 7.2 5.6"/></svg><span class="full">Account</span><span class="short" aria-hidden="true">Account</span></button>
       <button role="tab" data-view="settings" aria-selected="false" aria-label="Settings"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span class="full">Settings</span><span class="short" aria-hidden="true">Settings</span></button>
     </nav>
   </aside>
@@ -418,6 +437,7 @@ dialog[open]{display:flex;flex-direction:column}
 
   <section class="view" id="view-reading" hidden></section>
   <section class="view" id="view-stats" hidden></section>
+  <section class="view" id="view-account" hidden></section>
   <section class="view" id="view-settings" hidden></section>
 </main>
   </div>
@@ -454,7 +474,7 @@ const FONTS = {
   friendly:   { name: "Friendly",   stack: '"Nunito", "Trebuchet MS", Verdana, sans-serif', size: 16, note: "Nunito" },
   typewriter: { name: "Typewriter", stack: '"Courier Prime", "Courier New", Courier, monospace', size: 16, note: "Courier Prime" },
 };
-const APP_VERSION = "22"; // shown at the bottom of Settings, so you can tell which version your phone is running
+const APP_VERSION = "24"; // shown at the bottom of Settings, so you can tell which version your phone is running
 const OL_COVER_RE = /^https:\/\/covers\.openlibrary\.org\/b\/(id|isbn)\/[0-9X]+-[SML]\.jpg(\?default=false)?$/;
 const DEFAULT_PREFS = { v: 3, palette: "leather", mode: "light", font: "classic", accent: "", view: "shelf", goal: 24, importCovers: true, sort: "author" };
 
@@ -470,7 +490,7 @@ function migratePrefs(saved) {
 }
 const LS = {
   get(k) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch { return null; } },
-  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } },
 };
 
 const S = {
@@ -540,6 +560,7 @@ function normalizeBook(o) {
     startedAt: dateStr(o.startedAt),
     finishedAt: dateStr(o.finishedAt),
     sessions,
+    private: !!o.private,
     lastReadAt: Number(o.lastReadAt) > 0 ? Number(o.lastReadAt) : 0,
   };
 }
@@ -594,10 +615,16 @@ async function flush(key) {
 function writeError(e) {
   const c = e && e.code;
   if (c === "quota_exceeded") toast("Your library storage is full. Delete a few books or covers to make room.");
-  else if (c === "resource_exhausted") toast("Too many changes at once. Wait a moment and try again.");
+  else if (c === "resource_exhausted" || c === "resource-exhausted") toast("Too many changes at once. Wait a moment and try again.");
+  else if (c === "permission-denied") toast("Your account didn’t allow that change. Try signing out and back in.");
   else toast("That change didn’t save. Check your connection and try again.");
 }
-function saveLocalBooks() { LS.set("br-books", S.books); }
+let storageFull = false;
+function saveLocalBooks() {
+  const ok = LS.set("br-books", S.books);
+  if (!ok && CAN_STORE) { storageFull = true; setNote("BetterReads’ storage on this phone is full, so your latest changes aren’t saved. Sign in on the Account page to save your library to your account, or remove some cover photos."); }
+  else if (ok && storageFull) { storageFull = false; setNote(""); }
+}
 function persist(b) {
   if (S.mode === "local") return saveLocalBooks();
   if (S.mode === "db") { const { id, ...rest } = b; enqueue(id, S.booksCol.doc(id), JSON.parse(JSON.stringify(rest))); }
@@ -619,45 +646,348 @@ function savePrefs() {
 }
 function setPref(k, v) { S.prefs[k] = v; applyPrefs(); savePrefs(); }
 
-async function connect() {
-  let db = null, user = null;
-  const loadNote = setTimeout(() => { if (!S.confirmed) setNote("Still connecting to your saved library. It will appear here as soon as it loads."); }, 10000);
-  let hasUse = false; try { hasUse = !!(window.claude && typeof window.claude.use === "function"); } catch {}
-  if (hasUse) {
-    claude.use("downloads").then(d => { S.downloads = d; if (S.view === "settings") renderSettings(); }).catch(() => {});
-    try { [db, user] = await Promise.all([claude.use("db"), claude.use("user")]); } catch {}
+/* ---------- Your account (Firebase): sync and backup ---------- */
+const FB_CONFIG = {
+  apiKey: "AIzaSyAmr-2LffI3uRQkZ0UQ9hns9vHA4jtzz68",
+  authDomain: "betterreads-63ba5.firebaseapp.com",
+  projectId: "betterreads-63ba5",
+  storageBucket: "betterreads-63ba5.firebasestorage.app",
+  messagingSenderId: "733034917818",
+  appId: "1:733034917818:web:192bdc0422daa2ec55b783",
+};
+const FB = { auth: null, fs: null, user: null, unsubs: [], sync: "", busy: false };
+const afterScripts = () => new Promise(r => { if (document.readyState !== "loading") r(); else document.addEventListener("DOMContentLoaded", r, { once: true }); });
+function fbInit() {
+  if (FB.auth) return true;
+  try {
+    if (!(window.firebase && firebase.initializeApp)) return false;
+    firebase.initializeApp(FB_CONFIG);
+    FB.fs = firebase.firestore();
+    FB.fs.enablePersistence({ synchronizeTabs: true }).catch(() => {}); // keeps a copy on the phone for offline use
+    FB.auth = firebase.auth();
+    return true;
+  } catch (e) { console.error(e); FB.auth = null; return false; }
+}
+function startLocal(note) {
+  S.mode = "local"; S.booksCol = null; S.prefsRef = null;
+  S.books = (LS.get("br-books") || []).map(normalizeBook);
+  S.ready = S.confirmed = true;
+  setNote(note || (CAN_STORE ? "" : "This preview can’t save your books, so anything you add disappears when you close it. Open index.html in a web browser to keep your library."));
+  refresh();
+  redrawAuthViews();
+}
+function stopCloud() {
+  stopSocial();
+  FB.unsubs.forEach(u => { try { u(); } catch {} }); FB.unsubs = [];
+  FB.user = null; FB.sync = "";
+}
+function setSync(state) {
+  FB.sync = state;
+  const el = $("#sync-status"); if (el) el.textContent = syncText();
+}
+function syncText() {
+  return { saved: "All changes saved to your account.", saving: "Saving to your account…", offline: "You’re offline. Changes are kept on this phone and sync when you’re back online.", connecting: "Connecting to your account…" }[FB.sync] || "";
+}
+// The first time you sign in on this phone, the books already here move into your account
+async function uploadLocal(user) {
+  if (localStorage.getItem("br-owner")) return 0;
+  const local = (LS.get("br-books") || []).map(normalizeBook);
+  if (!local.length) { localStorage.setItem("br-owner", user.uid); return 0; }
+  const snap = await S.booksCol.get();
+  const ids = new Set(snap.docs.map(d => d.id));
+  const keys = new Set(snap.docs.map(d => { const x = d.data() || {}; return (String(x.title || "") + "|" + String(x.author || "")).toLowerCase(); }));
+  const fresh = local.filter(b => !ids.has(b.id) && !keys.has((b.title + "|" + b.author).toLowerCase()));
+  for (let i = 0; i < fresh.length; i += 400) {
+    const batch = FB.fs.batch();
+    fresh.slice(i, i + 400).forEach(b => { const { id, ...rest } = b; batch.set(S.booksCol.doc(id), JSON.parse(JSON.stringify(rest))); });
+    await batch.commit();
   }
-  let uid = null;
-  if (user) { try { uid = await user.id(); } catch {} }
-  if (db && uid) {
-    S.mode = "db"; S.db = db; S.uid = uid;
-    S.booksCol = db.doc(`data/users/${uid}/library`).collection("books");
-    S.prefsRef = db.doc(`data/users/${uid}/prefs`);
-    S.booksCol.onSnapshot(snap => {
-      S.books = snap.docs.map(d => normalizeBook({ ...JSON.parse(JSON.stringify(d.data() || {})), id: d.id }));
-      S.ready = true;
-      if (!snap.metadata.fromCache && !S.confirmed) { S.confirmed = true; clearTimeout(loadNote); setNote(""); }
-      refresh(true);
-    }, err => {
-      clearTimeout(loadNote); S.ready = true; S.confirmed = true;
-      setNote("Your saved library can’t be reached right now. Reload the page later to try again.");
-      refresh();
-    });
-    S.prefsRef.onSnapshot(snap => {
-      if (!snap.exists || prefsT) return;
-      S.prefs = migratePrefs(JSON.parse(JSON.stringify(snap.data() || {})));
-      LS.set("br-prefs", S.prefs); applyPrefs();
-      if (!S.prefsLoaded) { S.prefsLoaded = true; S.libView = S.prefs.view; S.sort = S.prefs.sort; $("#sort").value = S.sort; if (S.view === "library") renderLibrary(); }
-      if (S.view === "settings" && !$("#view-settings").contains(document.activeElement)) renderSettings();
-    }, () => {});
-  } else {
-    clearTimeout(loadNote);
-    S.mode = "local";
-    S.books = (LS.get("br-books") || []).map(normalizeBook);
-    S.ready = S.confirmed = true;
-    setNote(CAN_STORE ? "" : "This preview can’t save your books, so anything you add disappears when you close it. Open index.html in a web browser to keep your library.");
+  localStorage.setItem("br-owner", user.uid);
+  return fresh.length;
+}
+async function startCloud(user) {
+  stopCloud();
+  FB.user = user;
+  try { localStorage.setItem("br-account", "1"); } catch {}
+  S.mode = "db"; S.ready = false; S.confirmed = false; S.books = []; S.prefsLoaded = false;
+  const root = FB.fs.collection("users").doc(user.uid);
+  S.booksCol = root.collection("books");
+  S.prefsRef = root.collection("settings").doc("prefs");
+  setNote(""); setSync("connecting"); refresh();
+  startSocial(user);
+  redrawAuthViews();
+  try {
+    const n = await uploadLocal(user);
+    if (n) toast(`Moved ${n} ${n === 1 ? "book" : "books"} from this phone into your account.`);
+  } catch (e) { console.error(e); toast("Your books on this phone couldn’t be copied to your account yet. They’ll be tried again next time you open BetterReads."); }
+  if (FB.user !== user) return;
+  S.prefsRef.get().then(ps => { if (!ps.exists) S.prefsRef.set({ ...S.prefs }).catch(() => {}); }).catch(() => {});
+  const loadNote = setTimeout(() => { if (!S.confirmed && FB.user === user) setNote("Still connecting to your account. Your library will appear as soon as it loads."); }, 10000);
+  FB.unsubs.push(S.booksCol.onSnapshot({ includeMetadataChanges: true }, snap => {
+    const m = snap.metadata;
+    setSync(m.hasPendingWrites ? "saving" : m.fromCache ? (navigator.onLine === false ? "offline" : "connecting") : "saved");
+    if (!snap.docChanges().length && S.ready && (S.confirmed || m.fromCache)) return; // only the sync status changed
+    S.books = snap.docs.map(d => normalizeBook({ ...JSON.parse(JSON.stringify(d.data() || {})), id: d.id }));
+    S.ready = true;
+    if (!m.fromCache && !S.confirmed) { S.confirmed = true; clearTimeout(loadNote); setNote(""); }
+    if (m.fromCache && navigator.onLine === false && !S.confirmed) { S.confirmed = true; clearTimeout(loadNote); }
+    refresh(true);
+    schedulePublish();
+  }, err => {
+    clearTimeout(loadNote); S.ready = true; S.confirmed = true;
+    setNote(err && err.code === "permission-denied"
+      ? "Your account’s library couldn’t be opened. The database’s security rules may not be set up yet."
+      : "Your account’s library can’t be reached right now. Close and reopen BetterReads to try again.");
     refresh();
+  }));
+  FB.unsubs.push(S.prefsRef.onSnapshot(snap => {
+    if (!snap.exists || prefsT) return;
+    S.prefs = migratePrefs(JSON.parse(JSON.stringify(snap.data() || {})));
+    LS.set("br-prefs", S.prefs); applyPrefs();
+    if (!S.prefsLoaded) { S.prefsLoaded = true; S.libView = S.prefs.view; S.sort = S.prefs.sort; $("#sort").value = S.sort; if (S.view === "library") renderLibrary(); }
+    if (S.view === "settings" && !$("#view-settings").contains(document.activeElement)) renderSettings();
+  }, () => {}));
+}
+/* ---------- Friends ---------- */
+// Friends add each other with a friend code. Each person publishes a small summary (shared/{uid}) of the books
+// they're reading and have finished; the security rules let only their friends read it.
+const SOC = { me: null, code: "", name: "", shareReviews: false, making: false, friends: new Map(), shared: new Map(), requests: [], unsubs: [], friendUnsubs: new Map(), lastPub: "", pubT: null, removing: "" };
+const CODE_ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const newCode = () => Array.from(crypto.getRandomValues(new Uint32Array(6)), n => CODE_ABC[n % CODE_ABC.length]).join("");
+const fmtCode = c => (c ? c.slice(0, 3) + "-" + c.slice(3) : "");
+const cleanCode = v => String(v || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+const defaultName = user => { const n = String((user && user.email) || "Reader").split("@")[0].replace(/[._-]+/g, " ").trim(); return (n.charAt(0).toUpperCase() + n.slice(1)).slice(0, 40) || "Reader"; };
+const socRef = uid => FB.fs.collection("users").doc(uid).collection("settings").doc("social");
+function startSocial(user) {
+  stopSocial();
+  SOC.me = user.uid; SOC.name = defaultName(user);
+  const ref = socRef(user.uid);
+  SOC.unsubs.push(ref.onSnapshot(async snap => {
+    const d = snap.exists ? (snap.data() || {}) : {};
+    SOC.name = str(d.name, 40).trim() || defaultName(user);
+    SOC.shareReviews = !!d.shareReviews;
+    SOC.code = typeof d.code === "string" && /^[A-Z0-9]{6}$/.test(d.code) ? d.code : "";
+    if (!SOC.code && !SOC.making && navigator.onLine !== false) { SOC.making = true; try { await makeCode(user, ref); } finally { SOC.making = false; } }
+    schedulePublish(); renderAccountSoon();
+  }, () => {}));
+  SOC.unsubs.push(FB.fs.collection("users").doc(user.uid).collection("friends").onSnapshot(snap => {
+    const seen = new Set();
+    snap.docs.forEach(d => { const x = d.data() || {}; seen.add(d.id); SOC.friends.set(d.id, { name: str(x.name, 40) || "Friend", since: Number(x.since) || 0 }); watchFriend(d.id); });
+    [...SOC.friends.keys()].forEach(id => { if (!seen.has(id)) { SOC.friends.delete(id); SOC.shared.delete(id); const u = SOC.friendUnsubs.get(id); if (u) u(); SOC.friendUnsubs.delete(id); } });
+    renderAccountSoon();
+  }, () => {}));
+  SOC.unsubs.push(FB.fs.collection("requests").doc(user.uid).collection("from").onSnapshot(snap => {
+    SOC.requests = snap.docs.map(d => { const x = d.data() || {}; return { uid: d.id, name: str(x.name, 40) || "Someone", at: Number(x.at) || 0 }; }).sort((a, b) => b.at - a.at);
+    renderAccountSoon();
+  }, () => {}));
+}
+function watchFriend(fid) {
+  if (SOC.friendUnsubs.has(fid)) return;
+  SOC.friendUnsubs.set(fid, FB.fs.collection("shared").doc(fid).onSnapshot(sn => {
+    if (sn.exists) SOC.shared.set(fid, sn.data() || {}); else SOC.shared.delete(fid);
+    renderAccountSoon();
+  }, () => {}));
+}
+function stopSocial() {
+  SOC.unsubs.forEach(u => { try { u(); } catch {} }); SOC.unsubs = [];
+  SOC.friendUnsubs.forEach(u => { try { u(); } catch {} }); SOC.friendUnsubs.clear();
+  SOC.friends.clear(); SOC.shared.clear(); SOC.requests = []; SOC.me = null; SOC.code = ""; SOC.lastPub = ""; SOC.removing = ""; SOC.msg = "";
+  clearTimeout(SOC.pubT);
+}
+async function makeCode(user, ref) {
+  for (let i = 0; i < 6; i++) {
+    const c = newCode();
+    try { await FB.fs.collection("codes").doc(c).set({ uid: user.uid }); await ref.set({ code: c, name: SOC.name }, { merge: true }); return; }
+    catch (e) { if (!e || e.code !== "permission-denied") return; } // taken: try another code
   }
+}
+function sharedPayload() {
+  const vis = S.books.filter(b => !b.private);
+  const reading = vis.filter(b => b.status === "reading").sort((a, b) => readRank(b) - readRank(a)).slice(0, 10)
+    .map(b => ({ id: b.id, title: b.title, author: b.author, pages: b.pages, currentPage: b.currentPage, coverUrl: b.coverUrl, color: b.color, at: readRank(b) }));
+  const finished = vis.filter(b => b.status === "finished" && b.finishedAt).sort((a, b) => b.finishedAt.localeCompare(a.finishedAt)).slice(0, 12)
+    .map(b => ({ id: b.id, title: b.title, author: b.author, rating: b.rating, finishedAt: b.finishedAt, coverUrl: b.coverUrl, color: b.color, review: SOC.shareReviews ? b.review.slice(0, 600) : "" }));
+  return { name: SOC.name, reading, finished };
+}
+function schedulePublish() {
+  if (S.mode !== "db" || !SOC.me || !S.confirmed) return;
+  clearTimeout(SOC.pubT); SOC.pubT = setTimeout(publishShared, 2500);
+}
+function publishShared() {
+  if (!SOC.me || S.mode !== "db") return;
+  const p = sharedPayload(), sig = JSON.stringify(p);
+  if (sig === SOC.lastPub) return;
+  SOC.lastPub = sig;
+  FB.fs.collection("shared").doc(SOC.me).set({ ...p, updatedAt: Date.now() }).catch(() => { SOC.lastPub = ""; });
+}
+let accT;
+function renderAccountSoon() {
+  clearTimeout(accT);
+  accT = setTimeout(() => {
+    const el = $("#view-account"), a = document.activeElement;
+    if (S.view === "account" && !(el.contains(a) && a.tagName === "INPUT")) renderAccount();
+  }, 60);
+}
+const socMsg = t => { SOC.msg = t; const el = $("#soc-msg"); if (el) el.textContent = t; };
+async function sendRequest(raw) {
+  const code = cleanCode(raw);
+  if (code.length !== 6) { socMsg("Friend codes have 6 letters and numbers, like ABC-234."); return; }
+  if (code === SOC.code) { socMsg("That’s your own code. Send it to a friend so they can add you."); return; }
+  socMsg("Looking up that code…");
+  try {
+    const c = await FB.fs.collection("codes").doc(code).get();
+    const uid = c.exists ? String((c.data() || {}).uid || "") : "";
+    if (!uid) { socMsg("No one has that code. Check it and try again."); return; }
+    if (SOC.friends.has(uid)) { socMsg("You’re already friends."); return; }
+    if (SOC.requests.some(r => r.uid === uid)) { await acceptRequest(uid); return; }
+    await FB.fs.collection("requests").doc(uid).collection("from").doc(SOC.me).set({ name: SOC.name, at: Date.now() });
+    socMsg("Request sent. You’ll be friends as soon as they accept.");
+    const inp = $("#soc-code"); if (inp) inp.value = "";
+  } catch (e) {
+    socMsg(e && e.code === "permission-denied" ? "You already sent this person a request. You’ll be friends once they accept." : "That didn’t work. Check your connection and try again.");
+  }
+}
+async function acceptRequest(uid) {
+  const r = SOC.requests.find(x => x.uid === uid); const now = Date.now();
+  const batch = FB.fs.batch();
+  batch.set(FB.fs.collection("users").doc(SOC.me).collection("friends").doc(uid), { name: r ? r.name : "Friend", since: now });
+  batch.set(FB.fs.collection("users").doc(uid).collection("friends").doc(SOC.me), { name: SOC.name, since: now });
+  batch.delete(FB.fs.collection("requests").doc(SOC.me).collection("from").doc(uid));
+  try { await batch.commit(); toast(`You and ${r ? r.name : "your friend"} are now friends.`); }
+  catch { toast("That didn’t work. Check your connection and try again."); }
+}
+async function declineRequest(uid) {
+  try { await FB.fs.collection("requests").doc(SOC.me).collection("from").doc(uid).delete(); } catch { toast("That didn’t work. Try again."); }
+}
+async function removeFriend(uid) {
+  const f = SOC.friends.get(uid); const batch = FB.fs.batch();
+  batch.delete(FB.fs.collection("users").doc(SOC.me).collection("friends").doc(uid));
+  batch.delete(FB.fs.collection("users").doc(uid).collection("friends").doc(SOC.me));
+  SOC.removing = "";
+  try { await batch.commit(); toast(`Removed ${f ? f.name : "that friend"}.`); } catch { toast("That didn’t work. Try again."); }
+}
+async function shareCode() {
+  const text = `Add me on BetterReads! My friend code is ${fmtCode(SOC.code)}.`;
+  const url = location.origin + location.pathname;
+  try { if (navigator.share) { await navigator.share({ title: "BetterReads", text, url }); return; } } catch (e) { if (e && e.name === "AbortError") return; }
+  try { await navigator.clipboard.writeText(`${text} ${url}`); toast("Copied your friend code and link."); }
+  catch { toast(`Your friend code is ${fmtCode(SOC.code)}.`); }
+}
+function agoText(ms) {
+  if (!ms) return "";
+  const d = new Date(ms), t = new Date(); const days = Math.round((new Date(t.getFullYear(), t.getMonth(), t.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5);
+  if (days <= 0) return "today"; if (days === 1) return "yesterday"; if (days < 7) return `${days} days ago`;
+  return fmtDate(`${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`);
+}
+// Friends' data comes from other people, so every field is checked before it's shown
+function friendBook(x) {
+  x = x && typeof x === "object" ? x : {};
+  const pages = int(x.pages, 0, 20000);
+  return { title: str(x.title, 300) || "Untitled", author: str(x.author, 200), pages, currentPage: int(x.currentPage, 0, pages > 0 ? pages : 100),
+    color: hex(x.color) ? x.color : "#5A1A20", coverUrl: typeof x.coverUrl === "string" && OL_COVER_RE.test(x.coverUrl) ? x.coverUrl : "", cover: "",
+    rating: Math.max(0, Math.min(5, Math.round((Number(x.rating) || 0) * 2) / 2)), finishedAt: dateStr(x.finishedAt), review: str(x.review, 600), at: Number(x.at) || 0 };
+}
+function friendUpdates() {
+  const items = [];
+  SOC.friends.forEach((f, uid) => {
+    const sh = SOC.shared.get(uid); if (!sh) return;
+    const name = str(sh.name, 40) || f.name;
+    (Array.isArray(sh.reading) ? sh.reading : []).slice(0, 10).forEach(x => { const b = friendBook(x); items.push({ kind: "reading", name, b, t: b.at }); });
+    (Array.isArray(sh.finished) ? sh.finished : []).slice(0, 12).forEach(x => { const b = friendBook(x); if (b.finishedAt) items.push({ kind: "finished", name, b, t: Date.parse(b.finishedAt + "T12:00:00") || 0 }); });
+  });
+  return items.sort((a, b) => b.t - a.t).slice(0, 25);
+}
+function renderAccount() {
+  const el = $("#view-account");
+  if (!FB.user) {
+    el.innerHTML = `<h1>Account</h1>
+      <p class="lede">Sign in to back up your library, keep it in sync on all your devices, and see what your friends are reading.${S.books.length ? ` The ${S.books.length} ${S.books.length === 1 ? "book" : "books"} on this phone move into your account the first time you sign in.` : ""}</p>
+      <div class="set-sec">${signInHTML()}</div>`;
+    return;
+  }
+  const ups = friendUpdates();
+  const friendRows = [...SOC.friends.entries()].map(([uid, f]) => ({ uid, f, sh: SOC.shared.get(uid) })).sort((a, b) => (str(a.sh && a.sh.name, 40) || a.f.name).localeCompare(str(b.sh && b.sh.name, 40) || b.f.name));
+  el.innerHTML = `<h1>Account</h1>
+    <p class="lede">Signed in as ${esc(FB.user.email || "your account")}.</p>
+    ${SOC.requests.length ? `<div class="set-sec"><h2>Friend requests</h2><ul class="soc-list">${SOC.requests.map(r => `
+      <li><span class="soc-name">${esc(r.name)}</span><span class="row-inline"><button class="btn" type="button" data-decline="${esc(r.uid)}">Decline</button><button class="btn primary" type="button" data-accept="${esc(r.uid)}">Accept</button></span></li>`).join("")}</ul></div>` : ""}
+    <div class="set-sec"><h2>Friend updates</h2>
+      ${ups.length ? `<ul class="fu-list">${ups.map(u => `
+        <li class="fu"><div class="fu-cover">${coverHTML(u.b)}</div><div class="fu-body">
+          <p class="fu-line"><b>${esc(u.name)}</b> ${u.kind === "reading" ? "is reading" : "finished"} <span class="fu-t">${esc(u.b.title)}</span>${u.b.author ? ` by ${esc(u.b.author)}` : ""}</p>
+          ${u.kind === "reading"
+            ? `<div class="bar"><i style="width:${pct(u.b) * 100}%"></i></div><p class="muted fu-meta">${progressText(u.b)}${u.t ? `, ${agoText(u.t)}` : ""}</p>`
+            : `<p class="fu-meta">${u.b.rating ? starsHTML(u.b.rating) + " " : ""}<span class="muted">${fmtDate(u.b.finishedAt)}</span></p>${u.b.review ? `<p class="fu-review">${esc(u.b.review)}</p>` : ""}`}
+        </div></li>`).join("")}</ul>`
+      : `<p>${SOC.friends.size ? "Your friends haven’t shared any books yet." : "Add a friend below to see what they’re reading."}</p>`}</div>
+    <div class="set-sec"><h2>Friends</h2>
+      <p>Your friend code is <b class="code">${SOC.code ? esc(fmtCode(SOC.code)) : "being made…"}</b>. Send it to a friend so they can add you.</p>
+      <div class="row-inline" style="margin-bottom:16px"><button class="btn" type="button" id="soc-share" ${SOC.code ? "" : "disabled"}>Share my code</button></div>
+      <form id="soc-add" class="row-inline" novalidate><label class="sr" for="soc-code">Friend’s code</label>
+        <input id="soc-code" class="txt" type="text" placeholder="Friend’s code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="9">
+        <button class="btn primary" type="submit">Add friend</button></form>
+      <p class="saved-msg" id="soc-msg" role="status" style="margin:8px 0 0">${esc(SOC.msg || "")}</p>
+      ${friendRows.length ? `<ul class="soc-list" style="margin-top:14px">${friendRows.map(({ uid, f, sh }) => {
+        const name = str(sh && sh.name, 40) || f.name, now = sh && Array.isArray(sh.reading) && sh.reading[0] ? friendBook(sh.reading[0]) : null;
+        return `<li><span><span class="soc-name">${esc(name)}</span><br><span class="muted soc-sub">${now ? `Reading ${esc(now.title)}` : "Not reading anything right now"}</span></span>
+          ${SOC.removing === uid
+            ? `<span class="row-inline"><button class="btn" type="button" data-keepfriend="1">Keep</button><button class="btn danger" type="button" data-unfriend="${esc(uid)}">Remove ${esc(name)}</button></span>`
+            : `<button class="btn quiet" type="button" data-askunfriend="${esc(uid)}">Remove</button>`}</li>`;
+      }).join("")}</ul>` : ""}</div>
+    <div class="set-sec"><h2>What friends can see</h2>
+      <p>Friends see the books you’re reading, with your progress, and the books you’ve finished, with your ratings. Your want-to-read list and reading log stay private. To hide a book, open it and turn on Hide this book from friends.</p>
+      <label class="opt"><input type="checkbox" id="soc-reviews" ${SOC.shareReviews ? "checked" : ""}><span>Also share my reviews of finished books</span></label></div>
+    <div class="set-sec"><h2>Your name</h2><p>This is the name your friends see.</p>
+      <form id="soc-name-form" class="row-inline" novalidate><label class="sr" for="soc-name">Your name</label>
+        <input id="soc-name" class="txt" type="text" maxlength="40" autocomplete="nickname" value="${esc(SOC.name)}"><button class="btn" type="submit">Save name</button></form></div>
+    <div class="set-sec"><h2>Sync and backup</h2>
+      <p>Your library is saved to your account and stays in sync on every device where you sign in.</p>
+      <p class="saved-msg" id="sync-status" style="margin:-4px 0 14px">${esc(syncText())}</p>
+      <button class="btn" type="button" id="acct-out">Sign out</button>
+      <div id="acct-confirm" aria-live="polite"></div></div>`;
+  fitCoverTitles(el);
+}
+$("#view-account").addEventListener("submit", e => {
+  if (e.target.id === "soc-add") { e.preventDefault(); const i = $("#soc-code"); if (i) i.blur(); sendRequest(i ? i.value : ""); }
+  if (e.target.id === "soc-name-form") {
+    e.preventDefault();
+    const i = $("#soc-name"), v = (i ? i.value : "").trim().slice(0, 40);
+    if (i) i.blur();
+    if (!v) { toast("Enter a name for your friends to see."); return; }
+    socRef(SOC.me).set({ name: v }, { merge: true }).then(() => toast("Name saved.")).catch(() => toast("That didn’t save. Try again."));
+  }
+});
+$("#view-account").addEventListener("change", e => {
+  if (e.target.id === "soc-reviews") socRef(SOC.me).set({ shareReviews: e.target.checked }, { merge: true }).catch(() => toast("That didn’t save. Try again."));
+});
+$("#view-account").addEventListener("click", e => {
+  const t = e.target;
+  if (t.closest("#soc-share")) { shareCode(); return; }
+  const ac = t.closest("[data-accept]"); if (ac) { acceptRequest(ac.dataset.accept); return; }
+  const de = t.closest("[data-decline]"); if (de) { declineRequest(de.dataset.decline); return; }
+  const au = t.closest("[data-askunfriend]"); if (au) { SOC.removing = au.dataset.askunfriend; renderAccount(); return; }
+  if (t.closest("[data-keepfriend]")) { SOC.removing = ""; renderAccount(); return; }
+  const un = t.closest("[data-unfriend]"); if (un) { removeFriend(un.dataset.unfriend); return; }
+});
+
+async function connect() {
+  const hadAccount = (() => { try { return localStorage.getItem("br-account") === "1"; } catch { return false; } })();
+  if (!hadAccount) startLocal();
+  await afterScripts();
+  if (!fbInit()) {
+    if (hadAccount) startLocal("Your account can’t be reached right now, so you’re seeing the copy saved on this phone. Close and reopen BetterReads when you’re online.");
+    return;
+  }
+  let first = true;
+  const fallback = hadAccount ? setTimeout(() => { if (first) { first = false; startLocal("Your account is taking a while to open. You’re seeing the copy saved on this phone for now."); } }, 12000) : 0;
+  FB.auth.onAuthStateChanged(user => {
+    const wasFirst = first; first = false; clearTimeout(fallback);
+    if (user) { if (!FB.user || FB.user.uid !== user.uid) startCloud(user); return; }
+    const wasCloud = S.mode === "db" || hadAccount;
+    stopCloud();
+    try { localStorage.removeItem("br-account"); } catch {}
+    if (wasCloud || !wasFirst) startLocal(); else redrawAuthViews();
+  });
 }
 function setNote(t) { const n = $("#conn-note"); n.innerHTML = t ? `<p class="note">${esc(t)}</p>` : ""; }
 
@@ -1065,6 +1395,7 @@ function renderDetailLive() {
         ${b.rating ? `<button class="btn quiet" type="button" data-rate="0">Clear</button>` : ""}
         <button class="fav" type="button" id="d-fav" aria-pressed="${b.favorite}">${b.favorite ? "♥ Favorite" : "♡ Add to favorites"}</button>
       </div>
+      ${FB.user ? `<label class="opt" style="margin:14px 0 0"><input type="checkbox" id="d-private" ${b.private ? "checked" : ""}><span>Hide this book from friends</span></label>` : ""}
     </div>`;
   const n = b.sessions.length;
   const hist = b.sessions.map((s, i) => ({ s, i })).reverse().slice(0, 30);
@@ -1135,6 +1466,7 @@ dD.addEventListener("change", e => {
   const b = getBook(S.openId); if (!b) return;
   if (e.target.id === "d-start") { b.startedAt = dateStr(e.target.value); persist(b); renderDetailLive(); }
   if (e.target.id === "d-fin") { b.finishedAt = dateStr(e.target.value); persist(b); refresh(); renderDetailLive(); }
+  if (e.target.id === "d-private") { b.private = e.target.checked; persist(b); schedulePublish(); toast(b.private ? "Friends won’t see this book." : "Friends can see this book again."); }
 });
 dD.addEventListener("close", () => {
   const b = getBook(S.openId); const ta = $("#d-review", dD);
@@ -1442,11 +1774,15 @@ function askClear(what) {
   const yes = $("#clear-yes"); if (yes) yes.focus();
 }
 async function deleteBooks(gone) {
-  const ids = new Set(gone.map(b => b.id));
-  S.books = S.books.filter(b => !ids.has(b.id));
+  const ids = [...new Set(gone.map(b => b.id))];
+  S.books = S.books.filter(b => !ids.includes(b.id));
   if (S.mode === "local") saveLocalBooks();
   else if (S.mode === "db") {
-    for (const id of ids) { try { await S.booksCol.doc(id).delete(); } catch (e) { writeError(e); break; } }
+    for (let i = 0; i < ids.length; i += 400) {
+      const batch = FB.fs.batch();
+      ids.slice(i, i + 400).forEach(id => batch.delete(S.booksCol.doc(id)));
+      batch.commit().catch(writeError);
+    }
   }
   refresh();
 }
@@ -1660,6 +1996,53 @@ document.addEventListener("change", e => {
 });
 
 /* ---------- settings ---------- */
+function signInHTML() {
+  if (!FB.auth) return `<p class="saved-msg">Signing in needs an internet connection. Connect, then close and reopen BetterReads.</p>`;
+  return `<form id="acct-form" class="acct-form" novalidate>
+      <label class="field"><span>Email</span><input id="acct-email" type="email" autocomplete="username" inputmode="email" autocapitalize="off" spellcheck="false" required></label>
+      <label class="field"><span>Password</span><input id="acct-pass" type="password" autocomplete="current-password" required minlength="6"></label>
+      <div class="row-inline"><button class="btn primary" type="submit" id="acct-in" ${FB.busy ? "disabled" : ""}>Sign in</button>
+      <button class="btn" type="button" id="acct-new" ${FB.busy ? "disabled" : ""}>Create account</button>
+      <button class="linkish" type="button" id="acct-reset" style="font-size:.92rem">Forgot password?</button></div>
+      <p class="saved-msg" id="acct-msg" role="status" style="margin:10px 0 0"></p></form>`;
+}
+function redrawAuthViews() {
+  if (S.view === "settings") renderSettings();
+  if (S.view === "account") renderAccount();
+}
+const AUTH_MSG = {
+  "auth/invalid-email": "That email address doesn’t look right.",
+  "auth/missing-email": "Enter your email address.",
+  "auth/missing-password": "Enter your password.",
+  "auth/invalid-credential": "That email and password don’t match an account. Check them, or create an account.",
+  "auth/invalid-login-credentials": "That email and password don’t match an account. Check them, or create an account.",
+  "auth/wrong-password": "That email and password don’t match an account. Check them, or create an account.",
+  "auth/user-not-found": "That email and password don’t match an account. Check them, or create an account.",
+  "auth/email-already-in-use": "There’s already an account with that email. Sign in instead.",
+  "auth/weak-password": "Choose a password with at least 6 characters.",
+  "auth/too-many-requests": "Too many tries. Wait a few minutes, then try again.",
+  "auth/network-request-failed": "Couldn’t reach the sign-in service. Check your connection and try again.",
+  "auth/operation-not-allowed": "Email sign-in isn’t turned on in Firebase yet. Turn on Email/Password under Authentication.",
+  "auth/user-disabled": "This account has been turned off in Firebase.",
+};
+const acctMsg = t => { const el = $("#acct-msg"); if (el) el.textContent = t; };
+async function acctSubmit(create) {
+  if (!FB.auth || FB.busy) return;
+  const email = ($("#acct-email") || {}).value?.trim() || "", pass = ($("#acct-pass") || {}).value || "";
+  if (!email) { acctMsg(AUTH_MSG["auth/missing-email"]); return; }
+  if (!pass) { acctMsg(AUTH_MSG["auth/missing-password"]); return; }
+  FB.busy = true; $$("#acct-in, #acct-new").forEach(b => b.disabled = true);
+  acctMsg(create ? "Creating your account…" : "Signing in…");
+  try {
+    if (create) await FB.auth.createUserWithEmailAndPassword(email, pass);
+    else await FB.auth.signInWithEmailAndPassword(email, pass);
+    toast(create ? "Account created. Your library is now saved to it." : "Signed in.");
+  } catch (e) {
+    acctMsg(AUTH_MSG[e && e.code] || "That didn’t work. Try again.");
+  } finally {
+    FB.busy = false; $$("#acct-in, #acct-new").forEach(b => b.disabled = false);
+  }
+}
 function renderSettings() {
   const p = S.prefs, el = $("#view-settings");
   const palBtns = Object.entries(PALETTES).map(([k, v]) => {
@@ -1696,7 +2079,7 @@ function renderSettings() {
     <div class="set-sec"><h2>Back up your library</h2>
       <p>Download everything, including reviews and reading logs, as a file you can keep. Use it to move your library to another browser or device.</p>
       <button class="btn" type="button" id="exp-btn">Download backup</button>
-      ${S.mode === "local" ? `<p style="margin-top:14px">Your library is saved in this browser. Clearing your browser data will erase it, so download a backup now and then.</p>` : ""}</div>
+      ${S.mode === "local" ? `<p style="margin-top:14px">Your library is saved on this device only. Sign in on the Account page to back it up online, or download a backup now and then.</p>` : ""}</div>
     <div class="set-sec"><h2>Clear your library</h2>
       <p>Remove the books from your last import, or start over with an empty library. You might want to download a backup first.</p>
       <div class="row-inline">${lastImport().length ? `<button class="btn" type="button" id="undo-imp">Remove last import (${lastImport().length} ${lastImport().length === 1 ? "book" : "books"})</button>` : ""}
@@ -1721,6 +2104,32 @@ $("#view-settings").addEventListener("click", e => {
   if (t.closest("#cover-keep")) { $("#cover-confirm").innerHTML = ""; return; }
   if (t.closest("#cover-rm-yes")) { removeCovers($("#cover-photos") ? $("#cover-photos").checked : false); return; }
   if (t.closest("#exp-btn")) exportLib();
+});
+$("#view-account").addEventListener("submit", e => {
+  if (e.target.id === "acct-form") { e.preventDefault(); acctSubmit(false); }
+});
+$("#view-account").addEventListener("click", async e => {
+  const t = e.target;
+  if (t.closest("#acct-new")) { acctSubmit(true); return; }
+  if (t.closest("#acct-reset")) {
+    const email = ($("#acct-email") || {}).value?.trim() || "";
+    if (!email) { acctMsg("Enter your email address first, then tap Forgot password."); return; }
+    try { await FB.auth.sendPasswordResetEmail(email); acctMsg("If there’s an account for that email, a link to reset your password is on its way."); }
+    catch (err) { acctMsg(AUTH_MSG[err && err.code] || "That didn’t work. Try again."); }
+    return;
+  }
+  if (t.closest("#acct-out")) {
+    $("#acct-confirm").innerHTML = `<div class="note" style="margin:14px 0 0"><p style="margin:0 0 10px;color:var(--ink)">Sign out? Your library stays saved in your account. This phone will show an empty library until you sign in again.</p>
+      <div class="row-inline"><button class="btn" type="button" id="acct-stay">Stay signed in</button><button class="btn danger" type="button" id="acct-out-yes">Sign out</button></div></div>`;
+    return;
+  }
+  if (t.closest("#acct-stay")) { $("#acct-confirm").innerHTML = ""; return; }
+  if (t.closest("#acct-out-yes")) {
+    if (CJ.running) { toast("Wait for the cover search to finish first."); return; }
+    // The books on this phone were already copied into the account, so this phone's copy is cleared
+    try { if (localStorage.getItem("br-owner")) { localStorage.removeItem("br-books"); localStorage.removeItem("br-owner"); } } catch {}
+    try { await FB.auth.signOut(); toast("Signed out."); } catch { toast("Couldn’t sign out. Try again."); }
+  }
 });
 $("#view-settings").addEventListener("change", e => {
   if (e.target.id === "imp-covers") setPref("importCovers", e.target.checked);
@@ -1768,19 +2177,11 @@ $("#import-file").addEventListener("change", async e => {
   if (msg) msg.textContent = `Importing ${fresh.length} books…`;
   if (S.mode === "local") { S.books.push(...fresh); saveLocalBooks(); }
   else if (S.mode === "db") {
-    let done = 0;
-    for (const b of fresh) {
-      const { id, ...rest } = b;
-      for (let a = 0; a < 3; a++) {
-        try { await S.booksCol.doc(id).set(rest); break; }
-        catch (err) {
-          if (err && (err.code === "resource_exhausted" || err.code === "unavailable") && a < 2) { await new Promise(r => setTimeout(r, 1500 * (a + 1))); continue; }
-          if (err && err.code === "quota_exceeded") { if (msg) msg.textContent = `Imported ${done} books before your library storage filled up.`; refresh(); return; }
-          break;
-        }
-      }
-      done++;
-      if (msg && done % 10 === 0) msg.textContent = `Importing… ${done} of ${fresh.length}`;
+    S.books.push(...fresh);
+    for (let i = 0; i < fresh.length; i += 400) {
+      const batch = FB.fs.batch();
+      fresh.slice(i, i + 400).forEach(b => { const { id, ...rest } = b; batch.set(S.booksCol.doc(id), JSON.parse(JSON.stringify(rest))); });
+      batch.commit().catch(writeError);
     }
   }
   if (msg) msg.textContent = `Imported ${fresh.length} ${fresh.length === 1 ? "book" : "books"}.`;
@@ -1814,11 +2215,13 @@ function fromGoodreads(r) {
 }
 
 /* ---------- navigation & refresh ---------- */
+const VIEWS = ["library", "reading", "stats", "account", "settings"];
 function show(view) {
   if (S.selecting && view !== "library") setSelecting(false);
+  if (view === "account" && S.view !== "account") { SOC.msg = ""; SOC.removing = ""; }
   S.view = view;
   $$("nav.tabs button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.view === view)));
-  ["library", "reading", "stats", "settings"].forEach(v => $("#view-" + v).hidden = v !== view);
+  VIEWS.forEach(v => $("#view-" + v).hidden = v !== view);
   try { if (location.hash.slice(1) !== view) history.replaceState(null, "", "#" + view); } catch {}
   refresh();
   try { window.scrollTo(0, 0); const sc = $(".app"); if (sc) sc.scrollTop = 0; } catch {}
@@ -1831,6 +2234,7 @@ function refresh(fromSnapshot) {
   }
   if (S.view === "stats") { if (!(fromSnapshot && document.activeElement && document.activeElement.id === "goal-in")) renderStats(); }
   if (S.view === "settings" && !fromSnapshot) renderSettings();
+  if (S.view === "account" && !fromSnapshot) renderAccount();
   if (fromSnapshot && dD.open && S.openId) {
     if (!getBook(S.openId)) dD.close();
     else if (!$("#d-live", dD).contains(document.activeElement)) renderDetailLive();
@@ -1877,7 +2281,7 @@ document.querySelector("main").addEventListener("submit", e => {
   if (b && v !== "") logProgress(b, v);
 });
 $$(".mark").forEach(m => m.addEventListener("click", e => { e.preventDefault(); show("library"); setMenu(false); }));
-window.addEventListener("hashchange", () => { const h = safeHash(); if (["library","reading","stats","settings"].includes(h) && h !== S.view) show(h); });
+window.addEventListener("hashchange", () => { const h = safeHash(); if (VIEWS.includes(h) && h !== S.view) show(h); });
 
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
   window.addEventListener("load", () => { navigator.serviceWorker.register("sw.js").catch(() => {}); });
@@ -1886,7 +2290,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
 function safeHash() { try { return location.hash.slice(1); } catch { return ""; } }
 try { applyPrefs(); } catch (e) { console.error(e); }
 const startHash = safeHash();
-try { show(["library","reading","stats","settings"].includes(startHash) ? startHash : "library"); } catch (e) { console.error(e); }
+try { show(VIEWS.includes(startHash) ? startHash : "library"); } catch (e) { console.error(e); }
 connect().catch(e => { console.error(e); S.mode = "local"; S.ready = S.confirmed = true; refresh(); });
 })();
 </script>

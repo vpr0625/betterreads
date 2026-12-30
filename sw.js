@@ -1,8 +1,8 @@
 // BetterReads offline support.
 // Change VERSION whenever you upload a new index.html, so phones pick up the update.
-const VERSION = "v22";
+const VERSION = "v24";
 const APP = `betterreads-app-${VERSION}`;
-const EXTRAS = "betterreads-extras"; // fonts, CSV reader and book covers, kept across updates
+const EXTRAS = "betterreads-extras"; // fonts, CSV reader, Firebase code and book covers, kept across updates
 
 const APP_FILES = [
   "./",
@@ -15,7 +15,7 @@ const APP_FILES = [
   "./favicon.png",
 ];
 
-const EXTRA_HOSTS = ["fonts.googleapis.com", "fonts.gstatic.com", "cdnjs.cloudflare.com", "covers.openlibrary.org"];
+const EXTRA_HOSTS = ["fonts.googleapis.com", "fonts.gstatic.com", "cdnjs.cloudflare.com", "covers.openlibrary.org", "www.gstatic.com"];
 
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(APP).then(c => c.addAll(APP_FILES)).then(() => self.skipWaiting()));
@@ -49,7 +49,7 @@ self.addEventListener("fetch", event => {
     return;
   }
 
-  // Fonts, the CSV reader and covers rarely change: use the saved copy, fetch it once otherwise.
+  // Fonts, the CSV reader, Firebase's code and covers rarely change: use the saved copy, fetch it once otherwise.
   // Cover colour sampling asks for covers in a different mode, so that goes straight to the network.
   if (EXTRA_HOSTS.includes(url.hostname) && !(url.hostname === "covers.openlibrary.org" && req.mode === "cors")) {
     event.respondWith(
@@ -59,5 +59,5 @@ self.addEventListener("fetch", event => {
       })))
     );
   }
-  // Everything else (like Open Library search) goes straight to the network.
+  // Everything else (Open Library search, sign-in and your account's database) goes straight to the network.
 });
