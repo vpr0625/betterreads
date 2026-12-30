@@ -123,6 +123,28 @@ h3{font-size:1.05rem;margin:0 0 8px;font-weight:600}
 .soc-who{display:flex;align-items:center;gap:12px;min-width:0;flex:1 1 200px}
 .av{display:inline-grid;place-items:center;flex:none;width:var(--s);height:var(--s);border-radius:50%;overflow:hidden;background:var(--accent);color:var(--on-accent);font-weight:600;font-size:calc(var(--s) * .44);line-height:1;vertical-align:middle}
 .av img{width:100%;height:100%;object-fit:cover;display:block}
+.fu-cover[data-open]{cursor:pointer}
+.talk{margin-top:10px}
+.talk-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.rx,.talk-btn{display:inline-flex;align-items:center;gap:5px;min-height:34px;border:1px solid var(--line-strong);border-radius:999px;background:transparent;padding:3px 12px;font-size:.86rem;line-height:1.2}
+.rx{border-color:var(--line);background:var(--wash)}
+.rx[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.talk-btn{color:var(--muted)}
+.rx-pick{display:flex;flex-wrap:wrap;gap:2px;margin-top:8px}
+.rx-pick button{width:40px;height:40px;border:0;border-radius:10px;background:none;font-size:1.45rem;line-height:1;padding:0}
+.rx-pick button:hover{background:var(--wash)}
+.talk-more{margin-top:10px;font-size:.88rem}
+.cm-list{list-style:none;margin:10px 0 0;padding:0}
+.cm{display:flex;justify-content:space-between;align-items:flex-start;gap:6px;padding:5px 0;font-size:.93rem;line-height:1.4}
+.cm>div{min-width:0;overflow-wrap:anywhere}
+.cm-when{margin-left:6px;font-size:.82rem;white-space:nowrap}
+.cm-gif{display:block;width:200px;max-width:100%;margin:6px 0 4px;border-radius:8px}
+.cm-ask{margin:8px 0 4px}
+.cm-form{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.cm-form .txt{flex:1 1 150px;max-width:none}
+.gif-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px;margin-top:10px;max-height:300px;overflow-y:auto}
+.gif-grid button{border:0;padding:0;background:var(--wash);border-radius:6px;overflow:hidden;height:84px}
+.gif-grid img{width:100%;height:100%;object-fit:cover;display:block}
 .profile{display:flex;gap:18px;align-items:flex-start;margin:14px 0 30px}
 .profile>div{min-width:0}
 .profile h2{margin:0;font-size:1.4rem;overflow-wrap:anywhere}
@@ -487,7 +509,7 @@ const FONTS = {
   friendly:   { name: "Friendly",   stack: '"Nunito", "Trebuchet MS", Verdana, sans-serif', size: 16, note: "Nunito" },
   typewriter: { name: "Typewriter", stack: '"Courier Prime", "Courier New", Courier, monospace', size: 16, note: "Courier Prime" },
 };
-const APP_VERSION = "26"; // shown at the bottom of Settings, so you can tell which version your phone is running
+const APP_VERSION = "27"; // shown at the bottom of Settings, so you can tell which version your phone is running
 const OL_COVER_RE = /^https:\/\/covers\.openlibrary\.org\/b\/(id|isbn)\/[0-9X]+-[SML]\.jpg(\?default=false)?$/;
 const DEFAULT_PREFS = { v: 3, palette: "leather", mode: "light", font: "classic", accent: "", view: "shelf", goal: 24, importCovers: true, sort: "author" };
 
@@ -745,7 +767,7 @@ async function startCloud(user) {
     if (!m.fromCache && !S.confirmed) { S.confirmed = true; clearTimeout(loadNote); setNote(""); }
     if (m.fromCache && navigator.onLine === false && !S.confirmed) { S.confirmed = true; clearTimeout(loadNote); }
     refresh(true);
-    schedulePublish();
+    schedulePublish(); renderAccountSoon();
   }, err => {
     clearTimeout(loadNote); S.ready = true; S.confirmed = true;
     setNote(err && err.code === "permission-denied"
@@ -764,12 +786,17 @@ async function startCloud(user) {
 /* ---------- Friends ---------- */
 // Friends add each other with a friend code. Each person publishes a small summary (shared/{uid}) of the books
 // they're reading and have finished; the security rules let only their friends read it.
-const SOC = { me: null, loaded: false, code: "", name: "", nameDraft: null, photo: "", genres: [], shareReviews: false, making: false, friends: new Map(), shared: new Map(), requests: [], unsubs: [], friendUnsubs: new Map(), lastPub: "", pubT: null, removing: "" };
+const SOC = { me: null, loaded: false, code: "", name: "", nameDraft: null, photo: "", genres: [], shareReviews: false, making: false, friends: new Map(), shared: new Map(), reacts: new Map(), comments: new Map(), picking: "", writing: "", draft: "", removingC: "", gif: null, more: {}, stale: false, requests: [], unsubs: [], friendUnsubs: new Map(), lastPub: "", pubT: null, removing: "" };
 const CODE_ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const newCode = () => Array.from(crypto.getRandomValues(new Uint32Array(6)), n => CODE_ABC[n % CODE_ABC.length]).join("");
 const fmtCode = c => (c ? c.slice(0, 3) + "-" + c.slice(3) : "");
 const GENRES = ["Fantasy", "Science fiction", "Horror", "Mystery", "Thriller", "Romance", "Literary fiction", "Historical fiction", "Classics", "Young adult", "Graphic novels", "Nonfiction", "Memoir", "Biography", "History", "Science", "True crime", "Self-help", "Poetry", "Humor"];
 const MAX_GENRES = 8;
+const REACTIONS = ["❤️", "👏", "😂", "😮", "😢", "🔥", "📚"];
+// GIF search uses GIPHY. Paste a free API key from developers.giphy.com here to turn on the GIF button.
+const GIPHY_KEY = "";
+const cleanGif = v => (typeof v === "string" && v.length <= 500 && /^https:\/\/media\d*\.giphy\.com\/media\/[A-Za-z0-9._\-\/]+(\?[A-Za-z0-9._\-=&%]*)?$/.test(v) ? v : "");
+const resetTalk = () => { SOC.picking = ""; SOC.writing = ""; SOC.draft = ""; SOC.removingC = ""; SOC.gif = null; };
 const cleanPhoto = v => (typeof v === "string" && v.length < 60000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v) ? v : "");
 function cleanGenres(a) {
   const seen = new Set(), out = [];
@@ -784,6 +811,7 @@ const socRef = uid => FB.fs.collection("users").doc(uid).collection("settings").
 function startSocial(user) {
   stopSocial();
   SOC.me = user.uid; SOC.name = defaultName(user);
+  watchFriend(user.uid);
   const ref = socRef(user.uid);
   SOC.unsubs.push(ref.onSnapshot(async snap => {
     const d = snap.exists ? (snap.data() || {}) : {};
@@ -800,7 +828,7 @@ function startSocial(user) {
   SOC.unsubs.push(FB.fs.collection("users").doc(user.uid).collection("friends").onSnapshot(snap => {
     const seen = new Set();
     snap.docs.forEach(d => { const x = d.data() || {}; seen.add(d.id); SOC.friends.set(d.id, { name: str(x.name, 40) || "Friend", since: Number(x.since) || 0 }); watchFriend(d.id); });
-    [...SOC.friends.keys()].forEach(id => { if (!seen.has(id)) { SOC.friends.delete(id); SOC.shared.delete(id); const u = SOC.friendUnsubs.get(id); if (u) u(); SOC.friendUnsubs.delete(id); } });
+    [...SOC.friends.keys()].forEach(id => { if (!seen.has(id)) { SOC.friends.delete(id); SOC.shared.delete(id); SOC.reacts.delete(id); SOC.comments.delete(id); const u = SOC.friendUnsubs.get(id); if (u) u(); SOC.friendUnsubs.delete(id); } });
     renderAccountSoon();
   }, () => {}));
   SOC.unsubs.push(FB.fs.collection("requests").doc(user.uid).collection("from").onSnapshot(snap => {
@@ -808,17 +836,38 @@ function startSocial(user) {
     renderAccountSoon();
   }, () => {}));
 }
-function watchFriend(fid) {
-  if (SOC.friendUnsubs.has(fid)) return;
-  SOC.friendUnsubs.set(fid, FB.fs.collection("shared").doc(fid).onSnapshot(sn => {
-    if (sn.exists) SOC.shared.set(fid, sn.data() || {}); else SOC.shared.delete(fid);
-    renderAccountSoon();
-  }, () => {}));
+// Watches one person's shared updates (a friend's or your own), with the reactions and comments on them.
+// Right after a request is accepted the database may not allow it for a moment, so a refused watch tries again.
+function watchFriend(uid) {
+  if (SOC.friendUnsubs.has(uid)) return;
+  const stops = []; let over = false;
+  const watch = (ref, got) => {
+    let tries = 0, stop = null, t = 0;
+    const go = () => {
+      if (over) return;
+      stop = ref.onSnapshot(sn => { tries = 0; got(sn); renderAccountSoon(); }, () => {
+        if (!over && tries < 5) t = setTimeout(go, [1500, 3000, 8000, 20000, 60000][tries++]);
+      });
+    };
+    go();
+    stops.push(() => { clearTimeout(t); if (stop) { try { stop(); } catch {} } });
+  };
+  SOC.friendUnsubs.set(uid, () => { over = true; stops.forEach(f => f()); });
+  const root = FB.fs.collection("shared").doc(uid);
+  if (uid !== SOC.me) watch(root, sn => { if (sn.exists) SOC.shared.set(uid, sn.data() || {}); else SOC.shared.delete(uid); });
+  watch(root.collection("reactions").orderBy("at", "desc").limit(300), sn => SOC.reacts.set(uid, sn.docs.map(d => {
+    const x = d.data() || {};
+    return { item: str(x.item, 80), uid: str(x.uid, 128), name: str(x.name, 40) || "Someone", emoji: REACTIONS.includes(x.emoji) ? x.emoji : "" };
+  }).filter(r => r.emoji)));
+  watch(root.collection("comments").orderBy("at", "desc").limit(300), sn => SOC.comments.set(uid, sn.docs.map(d => {
+    const x = d.data() || {};
+    return { id: d.id, item: str(x.item, 80), uid: str(x.uid, 128), name: str(x.name, 40) || "Someone", text: str(x.text, 500), gif: cleanGif(x.gif), at: Number(x.at) || 0 };
+  }).filter(c => c.text || c.gif).reverse()));
 }
 function stopSocial() {
   SOC.unsubs.forEach(u => { try { u(); } catch {} }); SOC.unsubs = [];
   SOC.friendUnsubs.forEach(u => { try { u(); } catch {} }); SOC.friendUnsubs.clear();
-  SOC.friends.clear(); SOC.shared.clear(); SOC.requests = []; SOC.me = null; SOC.code = ""; SOC.lastPub = ""; SOC.removing = ""; SOC.msg = "";
+  SOC.friends.clear(); SOC.shared.clear(); SOC.reacts.clear(); SOC.comments.clear(); resetTalk(); SOC.more = {}; SOC.requests = []; SOC.me = null; SOC.code = ""; SOC.lastPub = ""; SOC.removing = ""; SOC.msg = "";
   SOC.loaded = false; SOC.photo = ""; SOC.genres = []; SOC.nameDraft = null;
   clearTimeout(SOC.pubT); clearTimeout(genreT); genreT = 0;
 }
@@ -853,7 +902,7 @@ function renderAccountSoon() {
   clearTimeout(accT);
   accT = setTimeout(() => {
     const el = $("#view-account"), a = document.activeElement;
-    if (S.view === "account" && !(el.contains(a) && a.tagName === "INPUT")) renderAccount();
+    if (S.view === "account") { if (el.contains(a) && a.tagName === "INPUT") SOC.stale = true; else renderAccount(); }
     if (S.view === "settings") {
       const box = $("#acct-set"), asking = $("#acct-confirm") && $("#acct-confirm").innerHTML;
       if (box && !asking && !(box.contains(a) && a.tagName === "INPUT" && a.type !== "checkbox")) box.innerHTML = acctSettingsHTML();
@@ -915,19 +964,97 @@ function agoText(ms) {
 function friendBook(x) {
   x = x && typeof x === "object" ? x : {};
   const pages = int(x.pages, 0, 20000);
-  return { title: str(x.title, 300) || "Untitled", author: str(x.author, 200), pages, currentPage: int(x.currentPage, 0, pages > 0 ? pages : 100),
+  return { id: typeof x.id === "string" && /^[A-Za-z0-9_\-]{1,80}$/.test(x.id) ? x.id : "", title: str(x.title, 300) || "Untitled", author: str(x.author, 200), pages, currentPage: int(x.currentPage, 0, pages > 0 ? pages : 100),
     color: hex(x.color) ? x.color : "#5A1A20", coverUrl: typeof x.coverUrl === "string" && OL_COVER_RE.test(x.coverUrl) ? x.coverUrl : "", cover: "",
     rating: Math.max(0, Math.min(5, Math.round((Number(x.rating) || 0) * 2) / 2)), finishedAt: dateStr(x.finishedAt), review: str(x.review, 600), at: Number(x.at) || 0 };
 }
+function updatesOf(uid, name, photo, sh) {
+  const items = [];
+  (Array.isArray(sh.reading) ? sh.reading : []).slice(0, 10).forEach(x => { const b = friendBook(x); items.push({ kind: "reading", uid, name, photo, b, t: b.at }); });
+  (Array.isArray(sh.finished) ? sh.finished : []).slice(0, 12).forEach(x => { const b = friendBook(x); if (b.finishedAt) items.push({ kind: "finished", uid, name, photo, b, t: Date.parse(b.finishedAt + "T12:00:00") || 0 }); });
+  return items;
+}
 function friendUpdates() {
   const items = [];
-  SOC.friends.forEach((f, uid) => {
-    const sh = SOC.shared.get(uid); if (!sh) return;
-    const name = str(sh.name, 40) || f.name, photo = cleanPhoto(sh.photo);
-    (Array.isArray(sh.reading) ? sh.reading : []).slice(0, 10).forEach(x => { const b = friendBook(x); items.push({ kind: "reading", name, photo, b, t: b.at }); });
-    (Array.isArray(sh.finished) ? sh.finished : []).slice(0, 12).forEach(x => { const b = friendBook(x); if (b.finishedAt) items.push({ kind: "finished", name, photo, b, t: Date.parse(b.finishedAt + "T12:00:00") || 0 }); });
-  });
+  SOC.friends.forEach((f, uid) => { const sh = SOC.shared.get(uid); if (sh) items.push(...updatesOf(uid, str(sh.name, 40) || f.name, cleanPhoto(sh.photo), sh)); });
   return items.sort((a, b) => b.t - a.t).slice(0, 25);
+}
+// Built from the same summary that's sent to friends, so it's exactly what they see
+const myUpdates = () => updatesOf(SOC.me, SOC.name, SOC.photo, sharedPayload()).sort((a, b) => b.t - a.t);
+const personName = (uid, saved) => { if (uid === SOC.me) return "You"; const sh = SOC.shared.get(uid), f = SOC.friends.get(uid); return str(sh && sh.name, 40) || (f && f.name) || saved; };
+function reactionsHTML(u) {
+  const by = new Map();
+  (SOC.reacts.get(u.uid) || []).forEach(r => { if (r.item === u.b.id) by.set(r.emoji, [...(by.get(r.emoji) || []), r]); });
+  return REACTIONS.filter(e => by.has(e)).map(e => {
+    const rs = by.get(e).sort((a, b) => (b.uid === SOC.me) - (a.uid === SOC.me)), names = rs.map(r => personName(r.uid, r.name)), mine = rs.some(r => r.uid === SOC.me);
+    const inner = `<span aria-hidden="true">${e}</span> ${esc(names.length < 3 ? names.join(", ") : `${names[0]} +${names.length - 1}`)}`, label = `${e} from ${esc(names.join(", "))}`;
+    return u.uid === SOC.me ? `<span class="rx" role="img" aria-label="${label}">${inner}</span>` : `<button class="rx" type="button" data-react="${e}" aria-pressed="${mine}" aria-label="${label}">${inner}</button>`;
+  }).join("");
+}
+function talkHTML(u) {
+  if (!u.b.id) return "";
+  const key = u.uid + "/" + u.b.id, own = u.uid === SOC.me, all = (SOC.comments.get(u.uid) || []).filter(c => c.item === u.b.id);
+  const shown = SOC.more[key] ? all : all.slice(-3), pills = reactionsHTML(u);
+  return `<div class="talk" data-owner="${esc(u.uid)}" data-item="${esc(u.b.id)}">
+    <div class="talk-row">${pills}
+      ${own ? "" : `<button class="talk-btn" type="button" data-pick="1" aria-expanded="${SOC.picking === key}">React</button>`}
+      <button class="talk-btn" type="button" data-write="1" aria-expanded="${SOC.writing === key}">Comment</button></div>
+    ${SOC.picking === key ? `<div class="rx-pick" role="group" aria-label="Pick a reaction">${REACTIONS.map(e => `<button type="button" data-react="${e}" aria-label="React with ${e}">${e}</button>`).join("")}</div>` : ""}
+    ${all.length > shown.length ? `<button class="linkish talk-more" type="button" data-more="${esc(key)}">Show all ${all.length} comments</button>` : ""}
+    ${shown.length ? `<ul class="cm-list">${shown.map(c => `<li class="cm"><div><b>${esc(personName(c.uid, c.name))}</b> ${esc(c.text)}${c.gif ? `<img class="cm-gif" src="${esc(c.gif)}" alt="GIF" loading="lazy">` : ""}<span class="muted cm-when">${agoText(c.at)}</span>
+      ${SOC.removingC === u.uid + "/" + c.id ? `<div class="row-inline cm-ask"><span>Delete this comment?</span><button class="btn" type="button" data-cmkeep="1">Keep</button><button class="btn danger" type="button" data-cmdel="${esc(c.id)}">Delete</button></div>` : ""}</div>
+      ${own || c.uid === SOC.me ? `<button class="h-x" type="button" data-cmask="${esc(c.id)}" aria-label="Delete ${c.uid === SOC.me ? "your" : esc(c.name) + "’s"} comment">×</button>` : ""}</li>`).join("")}</ul>` : ""}
+    ${SOC.writing === key ? `<form class="cm-form" data-comment="1" novalidate><label class="sr" for="cm-in">Your comment</label>
+        <input id="cm-in" class="txt" type="text" maxlength="300" placeholder="Write a comment" autocomplete="off" enterkeyhint="send" value="${esc(SOC.draft)}">
+        ${GIPHY_KEY ? `<button class="btn" type="button" data-gifs="1" aria-expanded="${!!SOC.gif}">GIF</button>` : ""}<button class="btn primary" type="submit">Post</button></form>
+      ${SOC.gif ? gifHTML() : ""}` : ""}</div>`;
+}
+function gifHTML() {
+  const g = SOC.gif;
+  return `<div class="gifs"><form class="cm-form" data-gifsearch="1" novalidate><label class="sr" for="gif-q">Search GIPHY</label>
+      <input id="gif-q" class="txt" type="search" maxlength="50" placeholder="Search GIPHY" autocomplete="off" enterkeyhint="search" value="${esc(g.q)}"><button class="btn" type="submit">Search</button></form>
+    ${g.msg ? `<p class="saved-msg">${esc(g.msg)}</p>` : `<div class="gif-grid">${g.list.map((x, i) => `<button type="button" data-gif="${i}" aria-label="Post ${esc(x.title)}"><img src="${esc(x.small)}" alt=""></button>`).join("")}</div>`}
+    <p class="ol-credit">Powered by GIPHY</p></div>`;
+}
+function updateHTML(u) {
+  const own = u.uid === SOC.me;
+  return `<li class="fu"><div class="fu-cover"${own ? ` data-open="${esc(u.b.id)}"` : ""}>${coverHTML(u.b)}</div><div class="fu-body">
+    <p class="fu-line">${avatarHTML(u.name, u.photo, 24)} <b>${esc(u.name)}</b> ${u.kind === "reading" ? "is reading" : "finished"} <span class="fu-t">${esc(u.b.title)}</span>${u.b.author ? ` by ${esc(u.b.author)}` : ""}</p>
+    ${u.kind === "reading"
+      ? `<div class="bar"><i style="width:${pct(u.b) * 100}%"></i></div><p class="muted fu-meta">${progressText(u.b)}${u.t ? `, ${agoText(u.t)}` : ""}</p>`
+      : `<p class="fu-meta">${u.b.rating ? starsHTML(u.b.rating) + " " : ""}<span class="muted">${fmtDate(u.b.finishedAt)}</span></p>${u.b.review ? `<p class="fu-review">${esc(u.b.review)}</p>` : ""}`}
+    ${talkHTML(u)}</div></li>`;
+}
+function updateListHTML(list, which, first) {
+  const shown = SOC.more[which] ? list : list.slice(0, first);
+  return `<ul class="fu-list">${shown.map(updateHTML).join("")}</ul>${list.length > shown.length ? `<button class="btn" type="button" style="margin-top:14px" data-more="${which}">Show all ${list.length} updates</button>` : ""}`;
+}
+const talkFail = () => toast("That didn’t work. Check your connection and try again.");
+function react(owner, item, emoji) {
+  const mine = (SOC.reacts.get(owner) || []).find(r => r.item === item && r.uid === SOC.me);
+  const ref = FB.fs.collection("shared").doc(owner).collection("reactions").doc(item + "__" + SOC.me);
+  SOC.picking = ""; renderAccount();
+  (mine && mine.emoji === emoji ? ref.delete() : ref.set({ item, uid: SOC.me, name: SOC.name, emoji, at: Date.now() })).catch(talkFail);
+}
+function postComment(owner, item, text, gif) {
+  text = String(text || "").trim().slice(0, 300); gif = cleanGif(gif);
+  if (!text && !gif) return;
+  resetTalk(); renderAccount();
+  FB.fs.collection("shared").doc(owner).collection("comments").doc().set({ item, uid: SOC.me, name: SOC.name, text, gif, at: Date.now() })
+    .catch(() => { talkFail(); if (!SOC.writing && !gif) { SOC.writing = owner + "/" + item; SOC.draft = text; renderAccountSoon(); } });
+}
+async function findGifs(q) {
+  const g = SOC.gif = { q: String(q || "").trim().slice(0, 50), list: [], msg: "Looking for GIFs…" };
+  renderAccount();
+  try {
+    const r = await fetch(`https://api.giphy.com/v1/gifs/${g.q ? "search" : "trending"}?api_key=${encodeURIComponent(GIPHY_KEY)}&limit=18&rating=pg-13${g.q ? "&q=" + encodeURIComponent(g.q) : ""}`);
+    if (r.status === 429) throw new Error("limit");
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const j = await r.json();
+    g.list = (Array.isArray(j.data) ? j.data : []).map(x => { const im = (x && x.images) || {}; return { title: str(x && x.title, 80) || "GIF", small: cleanGif(im.fixed_width_small && im.fixed_width_small.url), url: cleanGif(im.fixed_width && im.fixed_width.url) }; }).filter(x => x.small && x.url);
+    g.msg = g.list.length ? "" : "No GIFs found. Try another word.";
+  } catch (e) { g.msg = e.message === "limit" ? "GIPHY’s hourly limit was reached. Try again in a little while." : "Couldn’t reach GIPHY. Try again in a moment."; }
+  if (SOC.gif === g) renderAccount();
 }
 function acctSettingsHTML() {
   if (!FB.user) return `<h2>Account settings</h2>
@@ -949,6 +1076,7 @@ function acctSettingsHTML() {
         <input id="soc-genre" class="txt" type="text" maxlength="30" placeholder="Another genre" autocomplete="off"><button class="btn" type="submit">Add</button></form></div>
     <div class="acct-part"><h3>What friends can see</h3>
       <p>Friends see your name, photo and favorite genres, the books you’re reading with your progress, and the books you’ve finished with your ratings. Your want-to-read list and reading log stay private. To hide a book, open it and turn on Hide this book from friends.</p>
+      <p>Reactions and comments on an update can be seen by everyone that person is friends with. You can delete your own comments, and any comment on your updates.</p>
       <label class="opt"><input type="checkbox" id="soc-reviews" ${SOC.shareReviews ? "checked" : ""}><span>Also share my reviews of finished books</span></label></div>
     <div class="acct-part"><h3>Sync and backup</h3>
       <p>Signed in as ${esc(FB.user.email || "your account")}. Your library is saved to your account and stays in sync on every device where you sign in.</p>
@@ -1002,7 +1130,8 @@ function renderAccount() {
       <div class="set-sec">${signInHTML()}</div>`;
     return;
   }
-  const ups = friendUpdates();
+  SOC.stale = false;
+  const ups = friendUpdates(), mine = myUpdates(), hidden = S.books.filter(b => b.private && (b.status === "reading" || (b.status === "finished" && b.finishedAt))).length;
   const friendRows = [...SOC.friends.entries()].map(([uid, f]) => ({ uid, f, sh: SOC.shared.get(uid) })).sort((a, b) => (str(a.sh && a.sh.name, 40) || a.f.name).localeCompare(str(b.sh && b.sh.name, 40) || b.f.name));
   el.innerHTML = `<h1>Account</h1>
     <div class="profile">${avatarHTML(SOC.name, SOC.photo, 76)}<div>
@@ -1012,14 +1141,11 @@ function renderAccount() {
     ${SOC.requests.length ? `<div class="set-sec"><h2>Friend requests</h2><ul class="soc-list">${SOC.requests.map(r => `
       <li><span class="soc-who">${avatarHTML(r.name, "", 40)}<span class="soc-name">${esc(r.name)}</span></span><span class="row-inline"><button class="btn" type="button" data-decline="${esc(r.uid)}">Decline</button><button class="btn primary" type="button" data-accept="${esc(r.uid)}">Accept</button></span></li>`).join("")}</ul></div>` : ""}
     <div class="set-sec"><h2>Friend updates</h2>
-      ${ups.length ? `<ul class="fu-list">${ups.map(u => `
-        <li class="fu"><div class="fu-cover">${coverHTML(u.b)}</div><div class="fu-body">
-          <p class="fu-line">${avatarHTML(u.name, u.photo, 24)} <b>${esc(u.name)}</b> ${u.kind === "reading" ? "is reading" : "finished"} <span class="fu-t">${esc(u.b.title)}</span>${u.b.author ? ` by ${esc(u.b.author)}` : ""}</p>
-          ${u.kind === "reading"
-            ? `<div class="bar"><i style="width:${pct(u.b) * 100}%"></i></div><p class="muted fu-meta">${progressText(u.b)}${u.t ? `, ${agoText(u.t)}` : ""}</p>`
-            : `<p class="fu-meta">${u.b.rating ? starsHTML(u.b.rating) + " " : ""}<span class="muted">${fmtDate(u.b.finishedAt)}</span></p>${u.b.review ? `<p class="fu-review">${esc(u.b.review)}</p>` : ""}`}
-        </div></li>`).join("")}</ul>`
+      ${ups.length ? updateListHTML(ups, "friends", 8)
       : `<p>${SOC.friends.size ? "Your friends haven’t shared any books yet." : "Add a friend below to see what they’re reading."}</p>`}</div>
+    <div class="set-sec"><h2>My updates</h2>
+      <p>This is what your friends see.${hidden ? ` ${hidden} ${hidden === 1 ? "book is" : "books are"} hidden from them.` : ""}</p>
+      ${mine.length ? updateListHTML(mine, "mine", 3) : `<p>Start or finish a book and it shows up here.</p>`}</div>
     <div class="set-sec"><h2>Friends</h2>
       <p>Your friend code is <b class="code">${SOC.code ? esc(fmtCode(SOC.code)) : "being made…"}</b>. Send it to a friend so they can add you.</p>
       <div class="row-inline" style="margin-bottom:16px"><button class="btn" type="button" id="soc-share" ${SOC.code ? "" : "disabled"}>Share my code</button></div>
@@ -1037,6 +1163,13 @@ function renderAccount() {
   fitCoverTitles(el);
 }
 $("main").addEventListener("submit", e => {
+  const talk = e.target.closest(".talk");
+  if (talk) {
+    e.preventDefault();
+    const i = e.target.querySelector("input"), v = i ? i.value : ""; if (i) i.blur();
+    if (e.target.dataset.gifsearch) findGifs(v); else postComment(talk.dataset.owner, talk.dataset.item, v, "");
+    return;
+  }
   if (e.target.id === "soc-add") { e.preventDefault(); const i = $("#soc-code"); if (i) i.blur(); sendRequest(i ? i.value : ""); }
   if (e.target.id === "soc-name-form") {
     e.preventDefault();
@@ -1050,7 +1183,9 @@ $("main").addEventListener("submit", e => {
 $("main").addEventListener("change", e => {
   if (e.target.id === "soc-reviews") { SOC.shareReviews = e.target.checked; saveSocial({ shareReviews: e.target.checked }); }
 });
-$("main").addEventListener("input", e => { if (e.target.id === "soc-name") SOC.nameDraft = e.target.value; });
+$("main").addEventListener("input", e => { if (e.target.id === "soc-name") SOC.nameDraft = e.target.value; if (e.target.id === "cm-in") SOC.draft = e.target.value; });
+// Updates that arrived while you were typing are shown once you stop
+$("#view-account").addEventListener("focusout", () => setTimeout(() => { if (SOC.stale) renderAccountSoon(); }, 700));
 $("main").addEventListener("click", e => {
   const t = e.target;
   if (t.closest("#soc-share")) { shareCode(); return; }
@@ -1058,6 +1193,22 @@ $("main").addEventListener("click", e => {
   if (t.closest("#soc-photo-rm")) { SOC.photo = ""; redrawAcctSettings(); saveSocial({ photo: "" }); toast("Profile photo removed."); return; }
   const ge = t.closest("[data-genre]");
   if (ge) { const g = ge.dataset.genre, on = SOC.genres.some(x => x.toLowerCase() === g.toLowerCase()); on ? setGenres(SOC.genres.filter(x => x.toLowerCase() !== g.toLowerCase())) : addGenre(g); return; }
+  const mo = t.closest("[data-more]"); if (mo) { SOC.more[mo.dataset.more] = true; renderAccount(); return; }
+  const talk = t.closest(".talk");
+  if (talk) {
+    const owner = talk.dataset.owner, item = talk.dataset.item, key = owner + "/" + item;
+    const re = t.closest("[data-react]"); if (re) { react(owner, item, re.dataset.react); return; }
+    if (t.closest("[data-pick]")) { SOC.picking = SOC.picking === key ? "" : key; renderAccount(); return; }
+    if (t.closest("[data-write]")) {
+      const open = SOC.writing !== key; resetTalk(); if (open) SOC.writing = key;
+      renderAccount(); const inp = $("#cm-in"); if (inp) inp.focus(); return;
+    }
+    if (t.closest("[data-gifs]")) { if (SOC.gif) { SOC.gif = null; renderAccount(); } else findGifs(""); return; }
+    const gi = t.closest("[data-gif]"); if (gi) { const g = SOC.gif && SOC.gif.list[Number(gi.dataset.gif)]; if (g) postComment(owner, item, SOC.draft, g.url); return; }
+    const ca = t.closest("[data-cmask]"); if (ca) { SOC.removingC = owner + "/" + ca.dataset.cmask; renderAccount(); return; }
+    if (t.closest("[data-cmkeep]")) { SOC.removingC = ""; renderAccount(); return; }
+    const cd = t.closest("[data-cmdel]"); if (cd) { SOC.removingC = ""; renderAccount(); FB.fs.collection("shared").doc(owner).collection("comments").doc(cd.dataset.cmdel).delete().catch(talkFail); return; }
+  }
   const ac = t.closest("[data-accept]"); if (ac) { acceptRequest(ac.dataset.accept); return; }
   const de = t.closest("[data-decline]"); if (de) { declineRequest(de.dataset.decline); return; }
   const au = t.closest("[data-askunfriend]"); if (au) { SOC.removing = au.dataset.askunfriend; renderAccount(); return; }
@@ -2331,7 +2482,7 @@ function fromGoodreads(r) {
 const VIEWS = ["library", "reading", "stats", "account", "settings"];
 function show(view) {
   if (S.selecting && view !== "library") setSelecting(false);
-  if (view === "account" && S.view !== "account") { SOC.msg = ""; SOC.removing = ""; }
+  if (view === "account" && S.view !== "account") { SOC.msg = ""; SOC.removing = ""; resetTalk(); SOC.more = {}; }
   if (view !== S.view) SOC.nameDraft = null;
   S.view = view;
   $$("nav.tabs button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.view === view)));
