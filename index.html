@@ -474,7 +474,7 @@ const FONTS = {
   friendly:   { name: "Friendly",   stack: '"Nunito", "Trebuchet MS", Verdana, sans-serif', size: 16, note: "Nunito" },
   typewriter: { name: "Typewriter", stack: '"Courier Prime", "Courier New", Courier, monospace', size: 16, note: "Courier Prime" },
 };
-const APP_VERSION = "24"; // shown at the bottom of Settings, so you can tell which version your phone is running
+const APP_VERSION = "25"; // shown at the bottom of Settings, so you can tell which version your phone is running
 const OL_COVER_RE = /^https:\/\/covers\.openlibrary\.org\/b\/(id|isbn)\/[0-9X]+-[SML]\.jpg(\?default=false)?$/;
 const DEFAULT_PREFS = { v: 3, palette: "leather", mode: "light", font: "classic", accent: "", view: "shelf", goal: 24, importCovers: true, sort: "author" };
 
@@ -1017,6 +1017,21 @@ function fitCoverTitles(root) {
     if (el.scrollWidth > el.clientWidth + 1) el.style.overflowWrap = "anywhere";
   }
 }
+/* iOS slides the whole page up to make room for the keyboard. In the home-screen app the page itself can't be
+   scrolled, so if a field disappears while it's being typed in (like the sign-in form), it would stay stuck
+   with the menu out of reach. Put the page back whenever nobody is typing. */
+const typing = () => { const a = document.activeElement; return !!a && (a.tagName === "TEXTAREA" || (a.tagName === "INPUT" && !/^(checkbox|radio|button|submit|file|color)$/.test(a.type))); };
+function settlePage() {
+  if (!document.documentElement.classList.contains("standalone") || typing()) return;
+  if (window.scrollY || document.documentElement.scrollTop || document.body.scrollTop) {
+    window.scrollTo(0, 0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0;
+  }
+}
+const settleSoon = () => [0, 120, 400, 800].forEach(ms => setTimeout(settlePage, ms));
+document.addEventListener("focusout", settleSoon);
+window.addEventListener("scroll", settleSoon, { passive: true });
+document.addEventListener("visibilitychange", settleSoon);
+if (window.visualViewport) window.visualViewport.addEventListener("resize", settleSoon);
 let fitT;
 const refit = () => { clearTimeout(fitT); fitT = setTimeout(() => fitCoverTitles(), 120); };
 window.addEventListener("resize", refit);
@@ -2009,6 +2024,7 @@ function signInHTML() {
 function redrawAuthViews() {
   if (S.view === "settings") renderSettings();
   if (S.view === "account") renderAccount();
+  settleSoon();
 }
 const AUTH_MSG = {
   "auth/invalid-email": "That email address doesn’t look right.",
@@ -2031,6 +2047,7 @@ async function acctSubmit(create) {
   const email = ($("#acct-email") || {}).value?.trim() || "", pass = ($("#acct-pass") || {}).value || "";
   if (!email) { acctMsg(AUTH_MSG["auth/missing-email"]); return; }
   if (!pass) { acctMsg(AUTH_MSG["auth/missing-password"]); return; }
+  if (document.activeElement) document.activeElement.blur(); // close the keyboard before the form goes away
   FB.busy = true; $$("#acct-in, #acct-new").forEach(b => b.disabled = true);
   acctMsg(create ? "Creating your account…" : "Signing in…");
   try {

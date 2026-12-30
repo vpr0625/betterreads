@@ -1,6 +1,6 @@
 // BetterReads offline support.
 // Change VERSION whenever you upload a new index.html, so phones pick up the update.
-const VERSION = "v24";
+const VERSION = "v25";
 const APP = `betterreads-app-${VERSION}`;
 const EXTRAS = "betterreads-extras"; // fonts, CSV reader, Firebase code and book covers, kept across updates
 
