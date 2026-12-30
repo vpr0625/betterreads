@@ -120,6 +120,18 @@ h3{font-size:1.05rem;margin:0 0 8px;font-weight:600}
 .soc-list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
 .soc-list li{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line)}
 .soc-name{font-weight:600}
+.soc-who{display:flex;align-items:center;gap:12px;min-width:0;flex:1 1 200px}
+.av{display:inline-grid;place-items:center;flex:none;width:var(--s);height:var(--s);border-radius:50%;overflow:hidden;background:var(--accent);color:var(--on-accent);font-weight:600;font-size:calc(var(--s) * .44);line-height:1;vertical-align:middle}
+.av img{width:100%;height:100%;object-fit:cover;display:block}
+.profile{display:flex;gap:18px;align-items:flex-start;margin:14px 0 30px}
+.profile>div{min-width:0}
+.profile h2{margin:0;font-size:1.4rem;overflow-wrap:anywhere}
+.profile-email{margin:0 0 10px;font-size:.9rem;overflow-wrap:anywhere}
+.genres{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.genre-pick{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.genre-pick .chip{min-height:36px}
+.genre-pick .chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.acct-part{margin-top:24px}
 .soc-sub{font-size:.88rem}
 .fu-list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
 .fu{display:grid;grid-template-columns:48px minmax(0,1fr);gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}
@@ -447,6 +459,7 @@ dialog[open]{display:flex;flex-direction:column}
 <dialog id="dlg-edit" aria-labelledby="e-title"></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
 <input type="file" id="cover-file" accept="image/*" hidden>
+<input type="file" id="profile-file" accept="image/*" hidden>
 <input type="file" id="import-file" accept=".csv,.json,text/csv,application/json" hidden>
 
 <script>
@@ -474,7 +487,7 @@ const FONTS = {
   friendly:   { name: "Friendly",   stack: '"Nunito", "Trebuchet MS", Verdana, sans-serif', size: 16, note: "Nunito" },
   typewriter: { name: "Typewriter", stack: '"Courier Prime", "Courier New", Courier, monospace', size: 16, note: "Courier Prime" },
 };
-const APP_VERSION = "25"; // shown at the bottom of Settings, so you can tell which version your phone is running
+const APP_VERSION = "26"; // shown at the bottom of Settings, so you can tell which version your phone is running
 const OL_COVER_RE = /^https:\/\/covers\.openlibrary\.org\/b\/(id|isbn)\/[0-9X]+-[SML]\.jpg(\?default=false)?$/;
 const DEFAULT_PREFS = { v: 3, palette: "leather", mode: "light", font: "classic", accent: "", view: "shelf", goal: 24, importCovers: true, sort: "author" };
 
@@ -751,10 +764,20 @@ async function startCloud(user) {
 /* ---------- Friends ---------- */
 // Friends add each other with a friend code. Each person publishes a small summary (shared/{uid}) of the books
 // they're reading and have finished; the security rules let only their friends read it.
-const SOC = { me: null, code: "", name: "", shareReviews: false, making: false, friends: new Map(), shared: new Map(), requests: [], unsubs: [], friendUnsubs: new Map(), lastPub: "", pubT: null, removing: "" };
+const SOC = { me: null, loaded: false, code: "", name: "", nameDraft: null, photo: "", genres: [], shareReviews: false, making: false, friends: new Map(), shared: new Map(), requests: [], unsubs: [], friendUnsubs: new Map(), lastPub: "", pubT: null, removing: "" };
 const CODE_ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const newCode = () => Array.from(crypto.getRandomValues(new Uint32Array(6)), n => CODE_ABC[n % CODE_ABC.length]).join("");
 const fmtCode = c => (c ? c.slice(0, 3) + "-" + c.slice(3) : "");
+const GENRES = ["Fantasy", "Science fiction", "Horror", "Mystery", "Thriller", "Romance", "Literary fiction", "Historical fiction", "Classics", "Young adult", "Graphic novels", "Nonfiction", "Memoir", "Biography", "History", "Science", "True crime", "Self-help", "Poetry", "Humor"];
+const MAX_GENRES = 8;
+const cleanPhoto = v => (typeof v === "string" && v.length < 60000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v) ? v : "");
+function cleanGenres(a) {
+  const seen = new Set(), out = [];
+  (Array.isArray(a) ? a : []).forEach(g => { const t = str(g, 30).trim(), k = t.toLowerCase(); if (t && !seen.has(k)) { seen.add(k); out.push(t); } });
+  return out.slice(0, MAX_GENRES);
+}
+const avatarHTML = (name, photo, size) => `<span class="av" style="--s:${size}px" aria-hidden="true">${photo ? `<img src="${esc(photo)}" alt="">` : esc((String(name || "").trim()[0] || "?").toUpperCase())}</span>`;
+let genreT = 0;
 const cleanCode = v => String(v || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 const defaultName = user => { const n = String((user && user.email) || "Reader").split("@")[0].replace(/[._-]+/g, " ").trim(); return (n.charAt(0).toUpperCase() + n.slice(1)).slice(0, 40) || "Reader"; };
 const socRef = uid => FB.fs.collection("users").doc(uid).collection("settings").doc("social");
@@ -766,8 +789,12 @@ function startSocial(user) {
     const d = snap.exists ? (snap.data() || {}) : {};
     SOC.name = str(d.name, 40).trim() || defaultName(user);
     SOC.shareReviews = !!d.shareReviews;
+    SOC.photo = cleanPhoto(d.photo);
+    if (!genreT) SOC.genres = cleanGenres(d.genres);
+    const cached = !!(snap.metadata && snap.metadata.fromCache);
+    if (snap.exists || !cached) SOC.loaded = true;
     SOC.code = typeof d.code === "string" && /^[A-Z0-9]{6}$/.test(d.code) ? d.code : "";
-    if (!SOC.code && !SOC.making && navigator.onLine !== false) { SOC.making = true; try { await makeCode(user, ref); } finally { SOC.making = false; } }
+    if (!SOC.code && !SOC.making && !cached && navigator.onLine !== false) { SOC.making = true; try { await makeCode(user, ref); } finally { SOC.making = false; } }
     schedulePublish(); renderAccountSoon();
   }, () => {}));
   SOC.unsubs.push(FB.fs.collection("users").doc(user.uid).collection("friends").onSnapshot(snap => {
@@ -792,7 +819,8 @@ function stopSocial() {
   SOC.unsubs.forEach(u => { try { u(); } catch {} }); SOC.unsubs = [];
   SOC.friendUnsubs.forEach(u => { try { u(); } catch {} }); SOC.friendUnsubs.clear();
   SOC.friends.clear(); SOC.shared.clear(); SOC.requests = []; SOC.me = null; SOC.code = ""; SOC.lastPub = ""; SOC.removing = ""; SOC.msg = "";
-  clearTimeout(SOC.pubT);
+  SOC.loaded = false; SOC.photo = ""; SOC.genres = []; SOC.nameDraft = null;
+  clearTimeout(SOC.pubT); clearTimeout(genreT); genreT = 0;
 }
 async function makeCode(user, ref) {
   for (let i = 0; i < 6; i++) {
@@ -807,14 +835,14 @@ function sharedPayload() {
     .map(b => ({ id: b.id, title: b.title, author: b.author, pages: b.pages, currentPage: b.currentPage, coverUrl: b.coverUrl, color: b.color, at: readRank(b) }));
   const finished = vis.filter(b => b.status === "finished" && b.finishedAt).sort((a, b) => b.finishedAt.localeCompare(a.finishedAt)).slice(0, 12)
     .map(b => ({ id: b.id, title: b.title, author: b.author, rating: b.rating, finishedAt: b.finishedAt, coverUrl: b.coverUrl, color: b.color, review: SOC.shareReviews ? b.review.slice(0, 600) : "" }));
-  return { name: SOC.name, reading, finished };
+  return { name: SOC.name, photo: SOC.photo, genres: SOC.genres, reading, finished };
 }
 function schedulePublish() {
-  if (S.mode !== "db" || !SOC.me || !S.confirmed) return;
+  if (S.mode !== "db" || !SOC.me || !SOC.loaded || !S.confirmed) return;
   clearTimeout(SOC.pubT); SOC.pubT = setTimeout(publishShared, 2500);
 }
 function publishShared() {
-  if (!SOC.me || S.mode !== "db") return;
+  if (!SOC.me || !SOC.loaded || S.mode !== "db") return;
   const p = sharedPayload(), sig = JSON.stringify(p);
   if (sig === SOC.lastPub) return;
   SOC.lastPub = sig;
@@ -826,6 +854,10 @@ function renderAccountSoon() {
   accT = setTimeout(() => {
     const el = $("#view-account"), a = document.activeElement;
     if (S.view === "account" && !(el.contains(a) && a.tagName === "INPUT")) renderAccount();
+    if (S.view === "settings") {
+      const box = $("#acct-set"), asking = $("#acct-confirm") && $("#acct-confirm").innerHTML;
+      if (box && !asking && !(box.contains(a) && a.tagName === "INPUT" && a.type !== "checkbox")) box.innerHTML = acctSettingsHTML();
+    }
   }, 60);
 }
 const socMsg = t => { SOC.msg = t; const el = $("#soc-msg"); if (el) el.textContent = t; };
@@ -891,12 +923,77 @@ function friendUpdates() {
   const items = [];
   SOC.friends.forEach((f, uid) => {
     const sh = SOC.shared.get(uid); if (!sh) return;
-    const name = str(sh.name, 40) || f.name;
-    (Array.isArray(sh.reading) ? sh.reading : []).slice(0, 10).forEach(x => { const b = friendBook(x); items.push({ kind: "reading", name, b, t: b.at }); });
-    (Array.isArray(sh.finished) ? sh.finished : []).slice(0, 12).forEach(x => { const b = friendBook(x); if (b.finishedAt) items.push({ kind: "finished", name, b, t: Date.parse(b.finishedAt + "T12:00:00") || 0 }); });
+    const name = str(sh.name, 40) || f.name, photo = cleanPhoto(sh.photo);
+    (Array.isArray(sh.reading) ? sh.reading : []).slice(0, 10).forEach(x => { const b = friendBook(x); items.push({ kind: "reading", name, photo, b, t: b.at }); });
+    (Array.isArray(sh.finished) ? sh.finished : []).slice(0, 12).forEach(x => { const b = friendBook(x); if (b.finishedAt) items.push({ kind: "finished", name, photo, b, t: Date.parse(b.finishedAt + "T12:00:00") || 0 }); });
   });
   return items.sort((a, b) => b.t - a.t).slice(0, 25);
 }
+function acctSettingsHTML() {
+  if (!FB.user) return `<h2>Account settings</h2>
+    <p>Sign in to back up your library, sync your devices, set up a profile and add friends.</p>
+    <button class="btn" type="button" data-go="account">Go to Account</button>`;
+  const picked = new Set(SOC.genres.map(g => g.toLowerCase()));
+  const own = SOC.genres.filter(g => !GENRES.some(x => x.toLowerCase() === g.toLowerCase()));
+  return `<h2>Account settings</h2>
+    <div class="acct-part"><h3>Profile photo</h3>
+      <div class="row-inline">${avatarHTML(SOC.name, SOC.photo, 76)}
+        <button class="btn" type="button" id="soc-photo">${SOC.photo ? "Change photo" : "Add a photo"}</button>
+        ${SOC.photo ? `<button class="btn quiet" type="button" id="soc-photo-rm">Remove</button>` : ""}</div></div>
+    <div class="acct-part"><h3><label for="soc-name">Your name</label></h3>
+      <form id="soc-name-form" class="row-inline" novalidate>
+        <input id="soc-name" class="txt" type="text" maxlength="40" autocomplete="nickname" value="${esc(SOC.nameDraft === null ? SOC.name : SOC.nameDraft)}"><button class="btn" type="submit">Save name</button></form></div>
+    <div class="acct-part"><h3>Favorite genres</h3><p>Pick up to ${MAX_GENRES}, or add your own.</p>
+      <div class="genre-pick" role="group" aria-label="Favorite genres">${[...GENRES, ...own].map(g => `<button class="chip" type="button" data-genre="${esc(g)}" aria-pressed="${picked.has(g.toLowerCase())}">${esc(g)}</button>`).join("")}</div>
+      <form id="soc-genre-form" class="row-inline" novalidate><label class="sr" for="soc-genre">Another genre</label>
+        <input id="soc-genre" class="txt" type="text" maxlength="30" placeholder="Another genre" autocomplete="off"><button class="btn" type="submit">Add</button></form></div>
+    <div class="acct-part"><h3>What friends can see</h3>
+      <p>Friends see your name, photo and favorite genres, the books you’re reading with your progress, and the books you’ve finished with your ratings. Your want-to-read list and reading log stay private. To hide a book, open it and turn on Hide this book from friends.</p>
+      <label class="opt"><input type="checkbox" id="soc-reviews" ${SOC.shareReviews ? "checked" : ""}><span>Also share my reviews of finished books</span></label></div>
+    <div class="acct-part"><h3>Sync and backup</h3>
+      <p>Signed in as ${esc(FB.user.email || "your account")}. Your library is saved to your account and stays in sync on every device where you sign in.</p>
+      <p class="saved-msg" id="sync-status" style="margin:-4px 0 14px">${esc(syncText())}</p>
+      <button class="btn" type="button" id="acct-out">Sign out</button>
+      <div id="acct-confirm" aria-live="polite"></div></div>`;
+}
+const redrawAcctSettings = () => { const box = $("#acct-set"); if (box && S.view === "settings") box.innerHTML = acctSettingsHTML(); };
+const saveSocial = patch => socRef(SOC.me).set(patch, { merge: true }).catch(() => toast("That didn’t save. Try again."));
+function setGenres(list) {
+  SOC.genres = cleanGenres(list); redrawAcctSettings();
+  clearTimeout(genreT);
+  genreT = setTimeout(() => { genreT = 0; if (SOC.me) saveSocial({ genres: SOC.genres }); }, 700);
+}
+function addGenre(name) {
+  let g = str(name, 30).trim().replace(/\s+/g, " "); if (!g) return;
+  g = g.charAt(0).toUpperCase() + g.slice(1);
+  if (SOC.genres.some(x => x.toLowerCase() === g.toLowerCase())) { toast(`${g} is already on your list.`); return; }
+  if (SOC.genres.length >= MAX_GENRES) { toast(`You can pick up to ${MAX_GENRES} genres. Take one off to add another.`); return; }
+  setGenres([...SOC.genres, GENRES.find(x => x.toLowerCase() === g.toLowerCase()) || g]);
+}
+// Profile photos are cropped to a small square so they fit inside the account's record
+function squarePhoto(file) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const N = 192, c = document.createElement("canvas"); c.width = c.height = N;
+      const x = c.getContext("2d"), m = Math.min(img.width, img.height);
+      x.fillStyle = "#fff"; x.fillRect(0, 0, N, N);
+      x.drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, N, N);
+      URL.revokeObjectURL(url);
+      let q = .85, out = c.toDataURL("image/jpeg", q);
+      while (out.length > 40000 && q > .35) { q -= .1; out = c.toDataURL("image/jpeg", q); }
+      cleanPhoto(out) ? res(out) : rej();
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(); };
+    img.src = url;
+  });
+}
+$("#profile-file").addEventListener("change", async e => {
+  const file = e.target.files[0]; e.target.value = "";
+  if (!file || !SOC.me) return;
+  try { SOC.photo = await squarePhoto(file); redrawAcctSettings(); saveSocial({ photo: SOC.photo }); toast("Profile photo updated."); }
+  catch { toast("That image couldn’t be read. Try a JPEG or PNG."); }
+});
 function renderAccount() {
   const el = $("#view-account");
   if (!FB.user) {
@@ -908,13 +1005,16 @@ function renderAccount() {
   const ups = friendUpdates();
   const friendRows = [...SOC.friends.entries()].map(([uid, f]) => ({ uid, f, sh: SOC.shared.get(uid) })).sort((a, b) => (str(a.sh && a.sh.name, 40) || a.f.name).localeCompare(str(b.sh && b.sh.name, 40) || b.f.name));
   el.innerHTML = `<h1>Account</h1>
-    <p class="lede">Signed in as ${esc(FB.user.email || "your account")}.</p>
+    <div class="profile">${avatarHTML(SOC.name, SOC.photo, 76)}<div>
+      <h2>${esc(SOC.name)}</h2><p class="muted profile-email">${esc(FB.user.email || "")}</p>
+      ${SOC.genres.length ? `<div class="genres">${SOC.genres.map(g => `<span class="tag">${esc(g)}</span>`).join("")}</div>` : ""}
+      <button class="btn" type="button" data-go="settings">Edit profile</button></div></div>
     ${SOC.requests.length ? `<div class="set-sec"><h2>Friend requests</h2><ul class="soc-list">${SOC.requests.map(r => `
-      <li><span class="soc-name">${esc(r.name)}</span><span class="row-inline"><button class="btn" type="button" data-decline="${esc(r.uid)}">Decline</button><button class="btn primary" type="button" data-accept="${esc(r.uid)}">Accept</button></span></li>`).join("")}</ul></div>` : ""}
+      <li><span class="soc-who">${avatarHTML(r.name, "", 40)}<span class="soc-name">${esc(r.name)}</span></span><span class="row-inline"><button class="btn" type="button" data-decline="${esc(r.uid)}">Decline</button><button class="btn primary" type="button" data-accept="${esc(r.uid)}">Accept</button></span></li>`).join("")}</ul></div>` : ""}
     <div class="set-sec"><h2>Friend updates</h2>
       ${ups.length ? `<ul class="fu-list">${ups.map(u => `
         <li class="fu"><div class="fu-cover">${coverHTML(u.b)}</div><div class="fu-body">
-          <p class="fu-line"><b>${esc(u.name)}</b> ${u.kind === "reading" ? "is reading" : "finished"} <span class="fu-t">${esc(u.b.title)}</span>${u.b.author ? ` by ${esc(u.b.author)}` : ""}</p>
+          <p class="fu-line">${avatarHTML(u.name, u.photo, 24)} <b>${esc(u.name)}</b> ${u.kind === "reading" ? "is reading" : "finished"} <span class="fu-t">${esc(u.b.title)}</span>${u.b.author ? ` by ${esc(u.b.author)}` : ""}</p>
           ${u.kind === "reading"
             ? `<div class="bar"><i style="width:${pct(u.b) * 100}%"></i></div><p class="muted fu-meta">${progressText(u.b)}${u.t ? `, ${agoText(u.t)}` : ""}</p>`
             : `<p class="fu-meta">${u.b.rating ? starsHTML(u.b.rating) + " " : ""}<span class="muted">${fmtDate(u.b.finishedAt)}</span></p>${u.b.review ? `<p class="fu-review">${esc(u.b.review)}</p>` : ""}`}
@@ -928,41 +1028,36 @@ function renderAccount() {
         <button class="btn primary" type="submit">Add friend</button></form>
       <p class="saved-msg" id="soc-msg" role="status" style="margin:8px 0 0">${esc(SOC.msg || "")}</p>
       ${friendRows.length ? `<ul class="soc-list" style="margin-top:14px">${friendRows.map(({ uid, f, sh }) => {
-        const name = str(sh && sh.name, 40) || f.name, now = sh && Array.isArray(sh.reading) && sh.reading[0] ? friendBook(sh.reading[0]) : null;
-        return `<li><span><span class="soc-name">${esc(name)}</span><br><span class="muted soc-sub">${now ? `Reading ${esc(now.title)}` : "Not reading anything right now"}</span></span>
+        const name = str(sh && sh.name, 40) || f.name, now = sh && Array.isArray(sh.reading) && sh.reading[0] ? friendBook(sh.reading[0]) : null, likes = cleanGenres(sh && sh.genres);
+        return `<li><span class="soc-who">${avatarHTML(name, cleanPhoto(sh && sh.photo), 44)}<span><span class="soc-name">${esc(name)}</span><br><span class="muted soc-sub">${now ? `Reading ${esc(now.title)}` : "Not reading anything right now"}</span>${likes.length ? `<br><span class="muted soc-sub">Favorite genres: ${esc(likes.join(", "))}</span>` : ""}</span></span>
           ${SOC.removing === uid
             ? `<span class="row-inline"><button class="btn" type="button" data-keepfriend="1">Keep</button><button class="btn danger" type="button" data-unfriend="${esc(uid)}">Remove ${esc(name)}</button></span>`
             : `<button class="btn quiet" type="button" data-askunfriend="${esc(uid)}">Remove</button>`}</li>`;
-      }).join("")}</ul>` : ""}</div>
-    <div class="set-sec"><h2>What friends can see</h2>
-      <p>Friends see the books you’re reading, with your progress, and the books you’ve finished, with your ratings. Your want-to-read list and reading log stay private. To hide a book, open it and turn on Hide this book from friends.</p>
-      <label class="opt"><input type="checkbox" id="soc-reviews" ${SOC.shareReviews ? "checked" : ""}><span>Also share my reviews of finished books</span></label></div>
-    <div class="set-sec"><h2>Your name</h2><p>This is the name your friends see.</p>
-      <form id="soc-name-form" class="row-inline" novalidate><label class="sr" for="soc-name">Your name</label>
-        <input id="soc-name" class="txt" type="text" maxlength="40" autocomplete="nickname" value="${esc(SOC.name)}"><button class="btn" type="submit">Save name</button></form></div>
-    <div class="set-sec"><h2>Sync and backup</h2>
-      <p>Your library is saved to your account and stays in sync on every device where you sign in.</p>
-      <p class="saved-msg" id="sync-status" style="margin:-4px 0 14px">${esc(syncText())}</p>
-      <button class="btn" type="button" id="acct-out">Sign out</button>
-      <div id="acct-confirm" aria-live="polite"></div></div>`;
+      }).join("")}</ul>` : ""}</div>`;
   fitCoverTitles(el);
 }
-$("#view-account").addEventListener("submit", e => {
+$("main").addEventListener("submit", e => {
   if (e.target.id === "soc-add") { e.preventDefault(); const i = $("#soc-code"); if (i) i.blur(); sendRequest(i ? i.value : ""); }
   if (e.target.id === "soc-name-form") {
     e.preventDefault();
     const i = $("#soc-name"), v = (i ? i.value : "").trim().slice(0, 40);
     if (i) i.blur();
     if (!v) { toast("Enter a name for your friends to see."); return; }
-    socRef(SOC.me).set({ name: v }, { merge: true }).then(() => toast("Name saved.")).catch(() => toast("That didn’t save. Try again."));
+    SOC.name = v; SOC.nameDraft = null; redrawAcctSettings(); saveSocial({ name: v }); toast("Name saved.");
   }
+  if (e.target.id === "soc-genre-form") { e.preventDefault(); const i = $("#soc-genre"), v = i ? i.value : ""; if (i) i.blur(); addGenre(v); }
 });
-$("#view-account").addEventListener("change", e => {
-  if (e.target.id === "soc-reviews") socRef(SOC.me).set({ shareReviews: e.target.checked }, { merge: true }).catch(() => toast("That didn’t save. Try again."));
+$("main").addEventListener("change", e => {
+  if (e.target.id === "soc-reviews") { SOC.shareReviews = e.target.checked; saveSocial({ shareReviews: e.target.checked }); }
 });
-$("#view-account").addEventListener("click", e => {
+$("main").addEventListener("input", e => { if (e.target.id === "soc-name") SOC.nameDraft = e.target.value; });
+$("main").addEventListener("click", e => {
   const t = e.target;
   if (t.closest("#soc-share")) { shareCode(); return; }
+  if (t.closest("#soc-photo")) { $("#profile-file").click(); return; }
+  if (t.closest("#soc-photo-rm")) { SOC.photo = ""; redrawAcctSettings(); saveSocial({ photo: "" }); toast("Profile photo removed."); return; }
+  const ge = t.closest("[data-genre]");
+  if (ge) { const g = ge.dataset.genre, on = SOC.genres.some(x => x.toLowerCase() === g.toLowerCase()); on ? setGenres(SOC.genres.filter(x => x.toLowerCase() !== g.toLowerCase())) : addGenre(g); return; }
   const ac = t.closest("[data-accept]"); if (ac) { acceptRequest(ac.dataset.accept); return; }
   const de = t.closest("[data-decline]"); if (de) { declineRequest(de.dataset.decline); return; }
   const au = t.closest("[data-askunfriend]"); if (au) { SOC.removing = au.dataset.askunfriend; renderAccount(); return; }
@@ -2074,6 +2169,7 @@ function renderSettings() {
   el.innerHTML = `
     <h1>Settings</h1>
     <p class="lede">Make BetterReads feel like your own reading room. Changes apply right away${S.mode === "db" ? " and follow you to every device" : ""}.</p>
+    <div class="set-sec" id="acct-set">${acctSettingsHTML()}</div>
     <div class="set-sec"><h2>Theme</h2><div class="palettes">${palBtns}</div></div>
     <div class="set-sec"><h2>Light or dark</h2>
       <div class="seg" role="group" aria-label="Color mode">${[["light","Light"],["dark","Dark"]].map(([k, l]) => `<button type="button" data-mode="${k}" aria-pressed="${p.mode === k}">${l}</button>`).join("")}</div></div>
@@ -2122,10 +2218,10 @@ $("#view-settings").addEventListener("click", e => {
   if (t.closest("#cover-rm-yes")) { removeCovers($("#cover-photos") ? $("#cover-photos").checked : false); return; }
   if (t.closest("#exp-btn")) exportLib();
 });
-$("#view-account").addEventListener("submit", e => {
+$("main").addEventListener("submit", e => {
   if (e.target.id === "acct-form") { e.preventDefault(); acctSubmit(false); }
 });
-$("#view-account").addEventListener("click", async e => {
+$("main").addEventListener("click", async e => {
   const t = e.target;
   if (t.closest("#acct-new")) { acctSubmit(true); return; }
   if (t.closest("#acct-reset")) {
@@ -2236,6 +2332,7 @@ const VIEWS = ["library", "reading", "stats", "account", "settings"];
 function show(view) {
   if (S.selecting && view !== "library") setSelecting(false);
   if (view === "account" && S.view !== "account") { SOC.msg = ""; SOC.removing = ""; }
+  if (view !== S.view) SOC.nameDraft = null;
   S.view = view;
   $$("nav.tabs button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.view === view)));
   VIEWS.forEach(v => $("#view-" + v).hidden = v !== view);
