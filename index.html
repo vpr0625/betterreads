@@ -509,7 +509,7 @@ const FONTS = {
   friendly:   { name: "Friendly",   stack: '"Nunito", "Trebuchet MS", Verdana, sans-serif', size: 16, note: "Nunito" },
   typewriter: { name: "Typewriter", stack: '"Courier Prime", "Courier New", Courier, monospace', size: 16, note: "Courier Prime" },
 };
-const APP_VERSION = "30"; // shown at the bottom of Settings, so you can tell which version your phone is running
+const APP_VERSION = "31"; // shown at the bottom of Settings, so you can tell which version your phone is running
 const OL_COVER_RE = /^https:\/\/covers\.openlibrary\.org\/b\/(id|isbn)\/[0-9X]+-[SML]\.jpg(\?default=false)?$/;
 const DEFAULT_PREFS = { v: 3, palette: "leather", mode: "light", font: "classic", accent: "", view: "shelf", goal: 24, importCovers: true, sort: "author" };
 
@@ -2364,28 +2364,29 @@ function renderSettings() {
     <div class="set-part"><h3>Typeface</h3><div class="fonts">${fontBtns}</div></div>
     <div class="set-part"><h3>Accent color</h3><p>Used for buttons, progress bars and the active tab. Leave it on the theme’s color, or pick your own.</p>
       <div class="row-inline"><input type="color" id="acc-in" value="${hex(p.accent) ? p.accent : (PALETTES[p.palette] || PALETTES.leather)[p.mode === "dark" ? "dark" : "light"].accent}" aria-label="Accent color">
-      <button class="btn" type="button" id="acc-reset" ${p.accent ? "" : "disabled"}>Use theme color</button></div></div>
-    <div class="set-part"><h3>Library layout</h3><p>How your library opens.</p>
-      <div class="seg" role="group" aria-label="Default layout">${[["shelf","Shelf"],["grid","Covers"],["list","List"]].map(([k, l]) => `<button type="button" data-defview="${k}" aria-pressed="${p.view === k}">${l}</button>`).join("")}</div></div></div>
-    <div class="set-sec"><h2>Import from Goodreads</h2>
+      <button class="btn" type="button" id="acc-reset" ${p.accent ? "" : "disabled"}>Use theme color</button></div></div></div>
+    <div class="set-sec" id="library-set"><h2>Library</h2>
+    <div class="set-part" style="margin-top:14px"><h3>Layout</h3><p>How your library opens.</p>
+      <div class="seg" role="group" aria-label="Default layout">${[["shelf","Shelf"],["grid","Covers"],["list","List"]].map(([k, l]) => `<button type="button" data-defview="${k}" aria-pressed="${p.view === k}">${l}</button>`).join("")}</div></div>
+    <div class="set-part"><h3>Import from Goodreads</h3>
       <p>In Goodreads, open My Books, choose Import and export, then Export library. Pick the CSV file it gives you here. Your shelves, ratings, reviews and read dates come along. You can also restore a BetterReads backup file.</p>
       <label class="opt"><input type="checkbox" id="imp-covers" ${p.importCovers !== false ? "checked" : ""}><span>Add covers to imported books. Turn this off to import just the book details, with designed covers.</span></label>
       <button class="btn primary" type="button" id="imp-btn">Choose a file to import</button> <span class="saved-msg" id="imp-msg"></span></div>
-    <div class="set-sec"><h2>Book covers</h2>
+    <div class="set-part"><h3>Book covers</h3>
       <p>Look up covers on Open Library for books that don’t have one yet, like after a Goodreads import. Keep BetterReads open while it works.</p>
       <div class="row-inline"><button class="btn" type="button" id="cover-btn" ${CJ.running ? "disabled" : ""}>Find missing covers</button>
       <button class="btn" type="button" id="cover-rm" ${S.books.some(b => b.coverUrl || b.cover) ? "" : "disabled"}>Remove all covers</button></div>
       <p class="saved-msg" id="cover-msg" style="margin:8px 0 0">${esc(CJ.msg)}</p>
       <div id="cover-confirm" aria-live="polite"></div></div>
-    <div class="set-sec"><h2>Back up your library</h2>
+    <div class="set-part"><h3>Back up your library</h3>
       <p>Download everything, including reviews and reading logs, as a file you can keep. Use it to move your library to another browser or device.</p>
       <button class="btn" type="button" id="exp-btn">Download backup</button>
       ${S.mode === "local" ? `<p style="margin-top:14px">Your library is saved on this device only. Sign in on the Account page to back it up online, or download a backup now and then.</p>` : ""}</div>
-    <div class="set-sec"><h2>Clear your library</h2>
+    <div class="set-part"><h3>Clear your library</h3>
       <p>Remove the books from your last import, or start over with an empty library. You might want to download a backup first.</p>
       <div class="row-inline">${lastImport().length ? `<button class="btn" type="button" id="undo-imp">Remove last import (${lastImport().length} ${lastImport().length === 1 ? "book" : "books"})</button>` : ""}
       <button class="btn danger" type="button" id="clear-all" ${S.books.length ? "" : "disabled"}>Delete all books</button></div>
-      <div id="clear-confirm" aria-live="polite"></div></div>
+      <div id="clear-confirm" aria-live="polite"></div></div></div>
     <p class="muted" style="font-size:.8rem;margin:8px 0 0">BetterReads version ${APP_VERSION}</p>`;
 }
 $("#view-settings").addEventListener("click", e => {
