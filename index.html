@@ -261,7 +261,6 @@ select{border:1px solid var(--line-strong);border-radius:8px;background:var(--su
 .now-card .big-bar{margin:10px 0 4px}
 .now-p{font-size:.88rem}
 .now-card .log{margin-top:8px}
-.now-more{margin-top:10px;font-size:.9rem;color:var(--muted)}
 @media (max-width:420px){.now-card{grid-template-columns:64px minmax(0,1fr);gap:14px;padding:14px}.now-card .cover{width:64px;font-size:8px}}
 .lr{position:relative;display:grid;grid-template-columns:44px 1fr auto;gap:14px;align-items:center;width:100%;border:0;border-bottom:1px solid var(--line);background:none;padding:12px 4px;text-align:left}
 .lr:hover{background:var(--wash)}
@@ -295,7 +294,20 @@ select{border:1px solid var(--line-strong);border-radius:8px;background:var(--su
 .up-next .un{flex:none;width:118px;display:flex;flex-direction:column;gap:6px}
 .up-next .cover{font-size:9px;cursor:pointer}
 .up-next .un-t{font-size:.88rem;font-weight:600;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-section.block{margin-top:40px}
+.home-sec{margin:0 0 30px}
+#view-home h1{margin-bottom:18px}
+.home-sec>p{margin:0 0 14px;color:var(--muted);max-width:60ch}
+#view-home .now-card{margin:0}
+.rn-list{margin-top:6px}
+.rn-list .rn{grid-template-columns:56px minmax(0,1fr);gap:16px;padding:16px 2px;border-top:0}
+.rn-list .rn .cover{width:56px;font-size:7px}
+.rn-list .rn:last-child{border-bottom:0;padding-bottom:0}
+#view-home .soc-who{flex-basis:110px}
+.rn-list .rn h2{font-size:1.08rem}
+.rn-list .big-bar{height:5px;margin:8px 0 4px}
+.checkin{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;margin:0 0 30px;padding:13px 2px;border:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:none;text-align:left;color:var(--muted)}
+.checkin b{color:var(--ink);font-weight:600}
+.checkin:hover{background:var(--wash)}
 
 /* Stats */
 .goal-line{font-size:1.45rem;line-height:1.35;max-width:46ch;margin:4px 0 18px}
@@ -413,14 +425,14 @@ dialog[open]{display:flex;flex-direction:column}
 <div class="app">
   <div class="scrim" id="scrim"></div>
   <aside class="side" id="side-nav">
-  <a class="mark" href="#library" aria-label="BetterReads home">
+  <a class="mark" href="#home" aria-label="BetterReads home">
     <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="3" y="7" width="5" height="19" rx="1" fill="var(--accent)"/><rect x="9" y="4" width="6" height="22" rx="1" fill="var(--accent2)"/><rect x="16.5" y="9" width="4.5" height="17" rx="1" fill="var(--shelf)"/><rect x="21" y="8" width="5" height="18" rx="1" transform="rotate(10 23.5 17)" fill="var(--ink)" opacity=".75"/><rect x="1" y="26" width="28" height="2.5" rx="1" fill="var(--ink)" opacity=".8"/></svg>
     <b>BetterReads</b>
   </a>
     <button class="btn primary add-btn side-add" type="button"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1v12M1 7h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> Add a book</button>
     <nav class="tabs" role="tablist" aria-label="Sections" aria-orientation="vertical">
-      <button role="tab" data-view="library" aria-selected="true" aria-label="Library"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="4" height="16" rx="1"/><rect x="8.5" y="6" width="4" height="14" rx="1"/><path d="M14.5 7.2l3.6-1 3 12.6-3.6 1z"/></svg><span class="full">Library</span><span class="short" aria-hidden="true">Library</span></button>
-      <button role="tab" data-view="reading" aria-selected="false" aria-label="Reading now"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3 5v13c4-.5 7 0 9 1.5 2-1.5 5-2 9-1.5V5c-4-.5-7 0-9 1.5z"/><path d="M12 6.5v13"/></svg><span class="full">Reading now</span><span class="short" aria-hidden="true">Reading</span></button>
+      <button role="tab" data-view="home" aria-selected="true" aria-label="Home"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11.2 12 4.5l8 6.7"/><path d="M6 9.8V19.5h12V9.8"/><path d="M10 19.5v-5h4v5"/></svg><span class="full">Home</span><span class="short" aria-hidden="true">Home</span></button>
+      <button role="tab" data-view="library" aria-selected="false" aria-label="Library"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="4" height="16" rx="1"/><rect x="8.5" y="6" width="4" height="14" rx="1"/><path d="M14.5 7.2l3.6-1 3 12.6-3.6 1z"/></svg><span class="full">Library</span><span class="short" aria-hidden="true">Library</span></button>
       <button role="tab" data-view="stats" aria-selected="false" aria-label="Stats"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 20h16"/><path d="M7 16v-5M12 16V6M17 16v-8"/></svg><span class="full">Stats</span><span class="short" aria-hidden="true">Stats</span></button>
       <button role="tab" data-view="account" aria-selected="false" aria-label="Account"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M4.8 20c.9-3.7 3.7-5.6 7.2-5.6s6.3 1.9 7.2 5.6"/></svg><span class="full">Account</span><span class="short" aria-hidden="true">Account</span></button>
       <button role="tab" data-view="settings" aria-selected="false" aria-label="Settings"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span class="full">Settings</span><span class="short" aria-hidden="true">Settings</span></button>
@@ -431,7 +443,7 @@ dialog[open]{display:flex;flex-direction:column}
     <button class="menu-btn" type="button" id="menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="side-nav">
       <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M3 6h16M3 11h16M3 16h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
     </button>
-  <a class="mark" href="#library" aria-label="BetterReads home">
+  <a class="mark" href="#home" aria-label="BetterReads home">
     <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="3" y="7" width="5" height="19" rx="1" fill="var(--accent)"/><rect x="9" y="4" width="6" height="22" rx="1" fill="var(--accent2)"/><rect x="16.5" y="9" width="4.5" height="17" rx="1" fill="var(--shelf)"/><rect x="21" y="8" width="5" height="18" rx="1" transform="rotate(10 23.5 17)" fill="var(--ink)" opacity=".75"/><rect x="1" y="26" width="28" height="2.5" rx="1" fill="var(--ink)" opacity=".8"/></svg>
     <b>BetterReads</b>
   </a>
@@ -440,10 +452,11 @@ dialog[open]{display:flex;flex-direction:column}
 <main>
   <div id="conn-note"></div>
 
-  <section class="view" id="view-library">
+  <section class="view" id="view-home"></section>
+
+  <section class="view" id="view-library" hidden>
     <h1>Your library</h1>
     <p class="lede" id="lib-summary">Opening your library…</p>
-    <div id="now-card"></div>
     <div class="toolbar">
       <div class="search">
         <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M11 11l3.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
@@ -469,7 +482,6 @@ dialog[open]{display:flex;flex-direction:column}
     <div class="selbar" id="selbar" hidden role="region" aria-label="Selected books"></div>
   </section>
 
-  <section class="view" id="view-reading" hidden></section>
   <section class="view" id="view-stats" hidden></section>
   <section class="view" id="view-account" hidden></section>
   <section class="view" id="view-settings" hidden></section>
@@ -509,7 +521,7 @@ const FONTS = {
   friendly:   { name: "Friendly",   stack: '"Nunito", "Trebuchet MS", Verdana, sans-serif', size: 16, note: "Nunito" },
   typewriter: { name: "Typewriter", stack: '"Courier Prime", "Courier New", Courier, monospace', size: 16, note: "Courier Prime" },
 };
-const APP_VERSION = "31"; // shown at the bottom of Settings, so you can tell which version your phone is running
+const APP_VERSION = "32"; // shown at the bottom of Settings, so you can tell which version your phone is running
 const OL_COVER_RE = /^https:\/\/covers\.openlibrary\.org\/b\/(id|isbn)\/[0-9X]+-[SML]\.jpg(\?default=false)?$/;
 const DEFAULT_PREFS = { v: 3, palette: "leather", mode: "light", font: "classic", accent: "", view: "shelf", goal: 24, importCovers: true, sort: "author" };
 
@@ -532,7 +544,7 @@ const S = {
   books: [], prefs: migratePrefs(LS.get("br-prefs")),
   mode: "loading", ready: false, confirmed: false,
   db: null, uid: null, booksCol: null, prefsRef: null, downloads: null,
-  view: "library", filter: "all", sort: "author", q: "",
+  view: "home", filter: "all", sort: "author", q: "",
   openId: null, editId: null, editDraft: null,
 };
 S.libView = S.prefs.view;
@@ -780,6 +792,7 @@ async function startCloud(user) {
     S.prefs = migratePrefs(JSON.parse(JSON.stringify(snap.data() || {})));
     LS.set("br-prefs", S.prefs); applyPrefs();
     if (!S.prefsLoaded) { S.prefsLoaded = true; S.libView = S.prefs.view; S.sort = S.prefs.sort; $("#sort").value = S.sort; if (S.view === "library") renderLibrary(); }
+    if (S.view === "home") renderAccountSoon();
     if (S.view === "settings" && !$("#view-settings").contains(document.activeElement)) renderSettings();
   }, () => {}));
 }
@@ -937,8 +950,8 @@ let accT;
 function renderAccountSoon() {
   clearTimeout(accT);
   accT = setTimeout(() => {
-    const el = $("#view-account"), a = document.activeElement;
-    if (S.view === "account") { if (el.contains(a) && a.tagName === "INPUT") SOC.stale = true; else renderAccount(); }
+    const a = document.activeElement;
+    if (S.view === "home" || S.view === "account") { if (typingIn(S.view)) SOC.stale = true; else redrawSocial(); }
     if (S.view === "settings") {
       const box = $("#acct-set"), asking = $("#acct-confirm") && $("#acct-confirm").innerHTML;
       if (box && !asking && !(box.contains(a) && a.tagName === "INPUT" && a.type !== "checkbox")) box.innerHTML = acctSettingsHTML();
@@ -1069,19 +1082,19 @@ const talkFail = () => toast("That didn’t work. Check your connection and try 
 function react(owner, item, emoji) {
   const mine = (SOC.reacts.get(owner) || []).find(r => r.item === item && r.uid === SOC.me);
   const ref = FB.fs.collection("shared").doc(owner).collection("reactions").doc(item + "__" + SOC.me);
-  SOC.picking = ""; renderAccount();
+  SOC.picking = ""; redrawSocial();
   (mine && mine.emoji === emoji ? ref.delete() : ref.set({ item, uid: SOC.me, name: SOC.name, emoji, at: Date.now() })).catch(talkFail);
 }
 function postComment(owner, item, text, gif) {
   text = String(text || "").trim().slice(0, 300); gif = cleanGif(gif);
   if (!text && !gif) return;
-  resetTalk(); renderAccount();
+  resetTalk(); redrawSocial();
   FB.fs.collection("shared").doc(owner).collection("comments").doc().set({ item, uid: SOC.me, name: SOC.name, text, gif, at: Date.now() })
     .catch(() => { talkFail(); if (!SOC.writing && !gif) { SOC.writing = owner + "/" + item; SOC.draft = text; renderAccountSoon(); } });
 }
 async function findGifs(q) {
   const g = SOC.gif = { q: String(q || "").trim().slice(0, 50), list: [], msg: "Looking for GIFs…" };
-  renderAccount();
+  redrawSocial();
   try {
     const r = await fetch(`https://api.giphy.com/v1/gifs/${g.q ? "search" : "trending"}?api_key=${encodeURIComponent(GIPHY_KEY)}&limit=18&rating=pg-13${g.q ? "&q=" + encodeURIComponent(g.q) : ""}`);
     if (r.status === 429) throw new Error("limit");
@@ -1090,7 +1103,7 @@ async function findGifs(q) {
     g.list = (Array.isArray(j.data) ? j.data : []).map(x => { const im = (x && x.images) || {}; return { title: str(x && x.title, 80) || "GIF", small: cleanGif(im.fixed_width_small && im.fixed_width_small.url), url: cleanGif(im.fixed_width && im.fixed_width.url) }; }).filter(x => x.small && x.url);
     g.msg = g.list.length ? "" : "No GIFs found. Try another word.";
   } catch (e) { g.msg = e.message === "limit" ? "GIPHY’s hourly limit was reached. Try again in a little while." : "Couldn’t reach GIPHY. Try again in a moment."; }
-  if (SOC.gif === g) renderAccount();
+  if (SOC.gif === g) redrawSocial();
 }
 function acctSettingsHTML() {
   if (!FB.user) return `<h2>Account</h2>
@@ -1167,18 +1180,13 @@ function renderAccount() {
     return;
   }
   SOC.stale = false;
-  const ups = friendUpdates(), mine = myUpdates(), hidden = S.books.filter(b => b.private && (b.status === "reading" || (b.status === "finished" && b.finishedAt))).length;
+  const mine = myUpdates(), hidden = S.books.filter(b => b.private && (b.status === "reading" || (b.status === "finished" && b.finishedAt))).length;
   const friendRows = [...SOC.friends.entries()].map(([uid, f]) => ({ uid, f, sh: SOC.shared.get(uid) })).sort((a, b) => (str(a.sh && a.sh.name, 40) || a.f.name).localeCompare(str(b.sh && b.sh.name, 40) || b.f.name));
   el.innerHTML = `<h1>Account</h1>
     <div class="profile">${avatarHTML(SOC.name, SOC.photo, 76)}<div>
       <h2>${esc(SOC.name)}</h2><p class="muted profile-email">${esc(FB.user.email || "")}</p>
       ${SOC.genres.length ? `<div class="genres">${SOC.genres.map(g => `<span class="tag">${esc(g)}</span>`).join("")}</div>` : ""}
       <button class="btn" type="button" data-go="settings">Edit profile</button></div></div>
-    ${SOC.requests.length ? `<div class="set-sec"><h2>Friend requests</h2><ul class="soc-list">${SOC.requests.map(r => `
-      <li><span class="soc-who">${avatarHTML(r.name, "", 40)}<span class="soc-name">${esc(r.name)}</span></span><span class="row-inline"><button class="btn" type="button" data-decline="${esc(r.uid)}">Decline</button><button class="btn primary" type="button" data-accept="${esc(r.uid)}">Accept</button></span></li>`).join("")}</ul></div>` : ""}
-    <div class="set-sec"><h2>Friend updates</h2>
-      ${ups.length ? updateListHTML(ups, "friends", 8)
-      : `<p>${SOC.friends.size ? "Your friends haven’t shared any books yet." : "Add a friend below to see what they’re reading."}</p>`}</div>
     <div class="set-sec"><h2>My updates</h2>
       <p>This is what your friends see.${hidden ? ` ${hidden} ${hidden === 1 ? "book is" : "books are"} hidden from them.` : ""}</p>
       ${mine.length ? updateListHTML(mine, "mine", 3) : `<p>Start or finish a book and it shows up here.</p>`}</div>
@@ -1221,7 +1229,7 @@ $("main").addEventListener("change", e => {
 });
 $("main").addEventListener("input", e => { if (e.target.id === "soc-name") SOC.nameDraft = e.target.value; if (e.target.id === "cm-in") SOC.draft = e.target.value; });
 // Updates that arrived while you were typing are shown once you stop
-$("#view-account").addEventListener("focusout", () => setTimeout(() => { if (SOC.stale) renderAccountSoon(); }, 700));
+$("main").addEventListener("focusout", () => setTimeout(() => { if (SOC.stale) renderAccountSoon(); }, 700));
 $("main").addEventListener("click", e => {
   const t = e.target;
   if (t.closest("#soc-share")) { shareCode(); return; }
@@ -1229,21 +1237,21 @@ $("main").addEventListener("click", e => {
   if (t.closest("#soc-photo-rm")) { SOC.photo = ""; redrawAcctSettings(); saveSocial({ photo: "" }); toast("Profile photo removed."); return; }
   const ge = t.closest("[data-genre]");
   if (ge) { const g = ge.dataset.genre, on = SOC.genres.some(x => x.toLowerCase() === g.toLowerCase()); on ? setGenres(SOC.genres.filter(x => x.toLowerCase() !== g.toLowerCase())) : addGenre(g); return; }
-  const mo = t.closest("[data-more]"); if (mo) { SOC.more[mo.dataset.more] = true; renderAccount(); return; }
+  const mo = t.closest("[data-more]"); if (mo) { SOC.more[mo.dataset.more] = true; redrawSocial(); return; }
   const talk = t.closest(".talk");
   if (talk) {
     const owner = talk.dataset.owner, item = talk.dataset.item, key = owner + "/" + item;
     const re = t.closest("[data-react]"); if (re) { react(owner, item, re.dataset.react); return; }
-    if (t.closest("[data-pick]")) { SOC.picking = SOC.picking === key ? "" : key; renderAccount(); return; }
+    if (t.closest("[data-pick]")) { SOC.picking = SOC.picking === key ? "" : key; redrawSocial(); return; }
     if (t.closest("[data-write]")) {
       const open = SOC.writing !== key; resetTalk(); if (open) SOC.writing = key;
-      renderAccount(); const inp = $("#cm-in"); if (inp) inp.focus(); return;
+      redrawSocial(); const inp = $("#cm-in"); if (inp) inp.focus(); return;
     }
-    if (t.closest("[data-gifs]")) { if (SOC.gif) { SOC.gif = null; renderAccount(); } else findGifs(""); return; }
+    if (t.closest("[data-gifs]")) { if (SOC.gif) { SOC.gif = null; redrawSocial(); } else findGifs(""); return; }
     const gi = t.closest("[data-gif]"); if (gi) { const g = SOC.gif && SOC.gif.list[Number(gi.dataset.gif)]; if (g) postComment(owner, item, SOC.draft, g.url); return; }
-    const ca = t.closest("[data-cmask]"); if (ca) { SOC.removingC = owner + "/" + ca.dataset.cmask; renderAccount(); return; }
-    if (t.closest("[data-cmkeep]")) { SOC.removingC = ""; renderAccount(); return; }
-    const cd = t.closest("[data-cmdel]"); if (cd) { SOC.removingC = ""; renderAccount(); FB.fs.collection("shared").doc(owner).collection("comments").doc(cd.dataset.cmdel).delete().catch(talkFail); return; }
+    const ca = t.closest("[data-cmask]"); if (ca) { SOC.removingC = owner + "/" + ca.dataset.cmask; redrawSocial(); return; }
+    if (t.closest("[data-cmkeep]")) { SOC.removingC = ""; redrawSocial(); return; }
+    const cd = t.closest("[data-cmdel]"); if (cd) { SOC.removingC = ""; redrawSocial(); FB.fs.collection("shared").doc(owner).collection("comments").doc(cd.dataset.cmdel).delete().catch(talkFail); return; }
   }
   const ac = t.closest("[data-accept]"); if (ac) { acceptRequest(ac.dataset.accept); return; }
   const de = t.closest("[data-decline]"); if (de) { declineRequest(de.dataset.decline); return; }
@@ -1450,32 +1458,8 @@ document.addEventListener("click", e => {
 });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && S.selecting && !document.querySelector("dialog[open]")) setSelecting(false); });
 
-function renderNowCard() {
-  const el = $("#now-card"); if (!el) return;
-  if (el.contains(document.activeElement) && document.activeElement.tagName === "INPUT") return;
-  const reads = S.ready ? currentReads() : [];
-  const b = reads[0];
-  if (!b || S.q.trim()) { el.innerHTML = ""; return; }
-  const more = reads.length - 1, last = lastRead(b);
-  el.innerHTML = `<section class="now-card" aria-label="Continue reading">
-    <div data-open="${b.id}">${coverHTML(b)}</div>
-    <div class="now-body">
-      <p class="now-k">Continue reading</p>
-      <h2><button type="button" data-open="${b.id}">${esc(b.title)}</button></h2>
-      <div class="muted now-a">${esc(b.author)}</div>
-      <div class="big-bar"><i style="width:${pct(b) * 100}%"></i></div>
-      <div class="muted now-p">${progressText(b)}${b.pages > 0 ? `, ${Math.round(pct(b) * 100)}%` : ""}${last ? `. Last read ${fmtDate(last)}` : ""}</div>
-      <form class="log" data-log="${b.id}">
-        <label for="now-${b.id}">${b.pages > 0 ? "I’m on page" : "I’m at"}</label>
-        <input id="now-${b.id}" type="number" inputmode="numeric" min="0" max="${maxOf(b)}" value="${b.currentPage || ""}" placeholder="${b.pages > 0 ? "page" : "%"}">${b.pages > 0 ? "" : `<span class="muted">%</span>`}
-        <button class="btn primary" type="submit">Update</button>
-      </form>
-      ${more ? `<button class="linkish now-more" type="button" data-go="reading">${more} more in progress</button>` : ""}
-    </div></section>`;
-  fitCoverTitles(el);
-}
 function renderLibrary() {
-  renderSummary(); renderChips(); renderNowCard();
+  renderSummary(); renderChips();
   $$("#view-toggle button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === S.libView)));
   const out = $("#lib-results");
   const hasBooks = S.books.length > 0;
@@ -1540,44 +1524,61 @@ const ro = new ResizeObserver(() => {
 ro.observe($("#lib-results"));
 
 /* ---------- reading now ---------- */
-function renderReading() {
-  const el = $("#view-reading");
-  if (!S.ready || (!S.confirmed && !S.books.length)) { el.innerHTML = `<h1>Reading now</h1><p class="loading">Opening your library…</p>`; return; }
-  const reading = currentReads();
+const typingIn = view => { const el = $("#view-" + view), a = document.activeElement; return !!a && el.contains(a) && a.tagName === "INPUT"; };
+function logFormHTML(b) {
+  return `<form class="log" data-log="${b.id}">
+        <label for="now-${b.id}">${b.pages > 0 ? "I’m on page" : "I’m at"}</label>
+        <input id="now-${b.id}" type="number" inputmode="numeric" min="0" max="${maxOf(b)}" value="${b.currentPage || ""}" placeholder="${b.pages > 0 ? "page" : "%"}">${b.pages > 0 ? "" : `<span class="muted">%</span>`}
+        <button class="btn primary" type="submit">Update</button>
+      </form>`;
+}
+function readingHTML(b, main) {
+  const last = lastRead(b);
+  return `<article class="${main ? "now-card" : "rn"}">
+    <div data-open="${b.id}">${coverHTML(b)}</div>
+    <div>
+      ${main ? `<p class="now-k">Continue reading</p>` : ""}
+      <h2><button type="button" data-open="${b.id}">${esc(b.title)}</button></h2>
+      <div class="muted now-a">${esc(b.author)}</div>
+      <div class="big-bar"><i style="width:${pct(b) * 100}%"></i></div>
+      <div class="muted now-p">${progressText(b)}${b.pages > 0 ? `, ${Math.round(pct(b) * 100)}%` : ""}${last ? `. Last read ${fmtDate(last)}` : ""}</div>
+      ${logFormHTML(b)}
+    </div></article>`;
+}
+function homeFriendsHTML() {
+  if (!FB.user) return `<p>Sign in to see what your friends are reading.</p><button class="btn" type="button" data-go="account">Sign in</button>`;
+  if (!SOC.friends.size) return `<p>Add a friend to see what they’re reading here.</p><button class="btn" type="button" data-go="account">Add a friend</button>`;
+  const ups = friendUpdates();
+  return ups.length ? updateListHTML(ups, "friends", 5) : `<p>Your friends haven’t shared any books yet.</p>`;
+}
+function renderHome() {
+  const el = $("#view-home"); SOC.stale = false;
+  const hour = new Date().getHours(), hello = hour < 5 ? "Good evening" : hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+  const h1 = `<h1>${hello}${FB.user && SOC.loaded ? `, ${esc(SOC.name)}` : ""}</h1>`;
+  if (!S.ready || (!S.confirmed && !S.books.length)) { el.innerHTML = `${h1}<p class="loading">Opening your library…</p>`; return; }
+  // Keep a page number that's been typed but not sent yet, and the place in the Up next row
+  const typed = $$("[data-log] input", el).filter(i => i.value !== i.defaultValue).map(i => [i.id, i.value]), row = $(".up-next", el), left = row ? row.scrollLeft : 0;
+  const reads = currentReads(), year = String(thisYear()), goal = Math.max(1, int(S.prefs.goal, 1, 1000)), streak = calcStreak();
+  const done = S.books.filter(b => b.status === "finished" && b.finishedAt.startsWith(year)).length;
   const want = S.books.filter(b => b.status === "want").sort((a, b) => b.addedAt - a.addedAt).slice(0, 12);
-  const streak = calcStreak();
-  let h = `<h1>Reading now</h1><p class="lede">${reading.length
-    ? `${reading.length === 1 ? "One book" : reading.length + " books"} on the go.${streak > 1 ? ` You’ve read ${streak} days in a row.` : ""}`
-    : "Nothing on the go right now."}</p>`;
-  if (reading.length) {
-    h += reading.map(b => `
-      <article class="rn">
-        <div data-open="${b.id}">${coverHTML(b)}</div>
-        <div>
-          <h2><button type="button" data-open="${b.id}">${esc(b.title)}</button></h2>
-          <div class="muted">${esc(b.author)}</div>
-          <div class="big-bar"><i style="width:${pct(b)*100}%"></i></div>
-          <div class="muted" style="font-size:.9rem">${progressText(b)}${b.pages > 0 ? `, ${Math.round(pct(b)*100)}%` : ""}${lastRead(b) ? `. Last read ${fmtDate(lastRead(b))}` : ""}</div>
-          <form class="log" data-log="${b.id}">
-            <label for="lg-${b.id}">${b.pages > 0 ? "I’m on page" : "I’m at"}</label>
-            <input id="lg-${b.id}" type="number" inputmode="numeric" min="0" max="${maxOf(b)}" value="${b.currentPage || ""}" placeholder="${b.pages > 0 ? "page" : "%"}">
-            ${b.pages > 0 ? "" : `<span class="muted">%</span>`}
-            <button class="btn primary" type="submit">Update progress</button>
-          </form>
-        </div>
-      </article>`).join("");
-  } else {
-    h += `<p>${want.length ? "Start one from your want-to-read pile below." : "Add a book you’re reading to start tracking progress."}</p>
-      ${want.length ? "" : `<button class="btn primary" type="button" data-act="add">Add a book</button>`}`;
-  }
-  if (want.length) {
-    h += `<section class="block"><h2>Up next</h2><div class="up-next">${want.map(b => `
+  const requests = SOC.requests.length ? `<section class="home-sec"><h2>Friend requests</h2><ul class="soc-list">${SOC.requests.map(r => `
+      <li><span class="soc-who">${avatarHTML(r.name, "", 40)}<span class="soc-name">${esc(r.name)}</span></span><span class="row-inline"><button class="btn" type="button" data-decline="${esc(r.uid)}">Decline</button><button class="btn primary" type="button" data-accept="${esc(r.uid)}">Accept</button></span></li>`).join("")}</ul></section>` : "";
+  const reading = !S.books.length
+    ? `<section class="home-sec"><p>Every great library starts with one book. Add the one you’re reading right now, or bring your Goodreads library over from <button class="linkish" type="button" data-go="settings">Settings</button>.</p><button class="btn primary" type="button" data-act="add">Add your first book</button></section>`
+    : reads.length ? `<section class="home-sec" aria-label="Books in progress">${readingHTML(reads[0], true)}${reads.length > 1 ? `<div class="rn-list">${reads.slice(1).map(b => readingHTML(b, false)).join("")}</div>` : ""}</section>`
+    : `<section class="home-sec"><p>You’re not reading anything right now.${want.length ? " Pick your next one:" : ""}</p>${want.length ? "" : `<button class="btn primary" type="button" data-act="add">Add a book</button>`}</section>`;
+  const check = S.books.length ? `<button class="checkin" type="button" data-go="stats"><span>${streak ? `<b>${streak}-day</b> streak. ` : ""}<b>${done} of ${goal}</b> ${goal === 1 ? "book" : "books"} this year.</span><span aria-hidden="true">›</span></button>` : "";
+  const next = want.length ? `<section class="home-sec"><h2>Up next</h2><div class="up-next">${want.map(b => `
       <div class="un"><div data-open="${b.id}">${coverHTML(b)}</div><span class="un-t">${esc(b.title)}</span>
-      <button class="btn" type="button" data-start="${b.id}">Start reading</button></div>`).join("")}</div></section>`;
-  }
-  el.innerHTML = h;
+      <button class="btn" type="button" data-start="${b.id}">Start reading</button></div>`).join("")}</div></section>` : "";
+  const friends = `<section class="home-sec"><h2>Friend updates</h2>${homeFriendsHTML()}</section>`;
+  el.innerHTML = h1 + requests + reading + (reads.length ? check + friends + next : next + check + friends);
+  typed.forEach(([id, v]) => { const i = document.getElementById(id); if (i) i.value = v; });
+  const r2 = $(".up-next", el); if (r2) r2.scrollLeft = left;
   fitCoverTitles(el);
 }
+// Friend updates are on Home and your own are on Account; redraw whichever is showing
+const redrawSocial = () => { if (S.view === "home") renderHome(); else if (S.view === "account") renderAccount(); };
 const lastRead = b => (b.sessions.length ? b.sessions[b.sessions.length - 1].d : "");
 // Most recently read first: the last progress update, then the last reading day, then when it was started or added
 const readRank = b => b.lastReadAt || Date.parse((lastRead(b) || b.startedAt || "1970-01-01") + "T12:00:00") || b.addedAt || 0;
@@ -2305,7 +2306,7 @@ function signInHTML() {
 }
 function redrawAuthViews() {
   if (S.view === "settings") renderSettings();
-  if (S.view === "account") renderAccount();
+  redrawSocial();
   settleSoon();
 }
 const AUTH_MSG = {
@@ -2517,11 +2518,11 @@ function fromGoodreads(r) {
 }
 
 /* ---------- navigation & refresh ---------- */
-const VIEWS = ["library", "reading", "stats", "account", "settings"];
+const VIEWS = ["home", "library", "stats", "account", "settings"];
 function show(view) {
   if (S.selecting && view !== "library") setSelecting(false);
-  if (view === "account" && S.view !== "account") { SOC.msg = ""; SOC.removing = ""; resetTalk(); SOC.more = {}; }
-  if (view !== S.view) SOC.nameDraft = null;
+  if (view !== S.view) { SOC.msg = ""; SOC.removing = ""; resetTalk(); SOC.more = {}; SOC.nameDraft = null; }
+  ["home", "account"].forEach(v => { if (v !== view) $("#view-" + v).innerHTML = ""; }); // both can hold a comment box, so only one is kept at a time
   S.view = view;
   $$("nav.tabs button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.view === view)));
   VIEWS.forEach(v => $("#view-" + v).hidden = v !== view);
@@ -2531,10 +2532,7 @@ function show(view) {
 }
 function refresh(fromSnapshot) {
   if (S.view === "library") { renderLibrary(); if (S.selecting) renderSelBar(); }
-  if (S.view === "reading") {
-    const el = $("#view-reading");
-    if (!(fromSnapshot && el.contains(document.activeElement) && document.activeElement.tagName === "INPUT")) renderReading();
-  }
+  if (S.view === "home") { if (fromSnapshot && typingIn("home")) SOC.stale = true; else renderHome(); }
   if (S.view === "stats") { if (!(fromSnapshot && document.activeElement && document.activeElement.id === "goal-in")) renderStats(); }
   if (S.view === "settings" && !fromSnapshot) renderSettings();
   if (S.view === "account" && !fromSnapshot) renderAccount();
@@ -2579,11 +2577,11 @@ document.querySelector("main").addEventListener("click", e => {
 document.querySelector("main").addEventListener("submit", e => {
   const f = e.target.closest("[data-log]"); if (!f) return;
   e.preventDefault();
-  const b = getBook(f.dataset.log); const v = f.querySelector("input").value;
+  const b = getBook(f.dataset.log); const v = f.querySelector("input").value; f.reset();
   if (document.activeElement && f.contains(document.activeElement)) document.activeElement.blur();
   if (b && v !== "") logProgress(b, v);
 });
-$$(".mark").forEach(m => m.addEventListener("click", e => { e.preventDefault(); show("library"); setMenu(false); }));
+$$(".mark").forEach(m => m.addEventListener("click", e => { e.preventDefault(); show("home"); setMenu(false); }));
 window.addEventListener("hashchange", () => { const h = safeHash(); if (VIEWS.includes(h) && h !== S.view) show(h); });
 
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
@@ -2592,8 +2590,9 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || location.
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch {}
 function safeHash() { try { return location.hash.slice(1); } catch { return ""; } }
 try { applyPrefs(); } catch (e) { console.error(e); }
-const startHash = safeHash();
-try { show(VIEWS.includes(startHash) ? startHash : "library"); } catch (e) { console.error(e); }
+// The home-screen app always opens on Home. In a browser, a link to a page like #stats still opens that page.
+const startHash = document.documentElement.classList.contains("standalone") ? "" : safeHash();
+try { show(VIEWS.includes(startHash) ? startHash : "home"); } catch (e) { console.error(e); }
 connect().catch(e => { console.error(e); S.mode = "local"; S.ready = S.confirmed = true; refresh(); });
 })();
 </script>
