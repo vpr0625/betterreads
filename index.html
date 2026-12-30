@@ -153,7 +153,7 @@ h3{font-size:1.05rem;margin:0 0 8px;font-weight:600}
 .genre-pick{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
 .genre-pick .chip{min-height:36px}
 .genre-pick .chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
-.acct-part{margin-top:24px}
+.set-part{margin-top:24px}
 .soc-sub{font-size:.88rem}
 .fu-list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
 .fu{display:grid;grid-template-columns:48px minmax(0,1fr);gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}
@@ -509,7 +509,7 @@ const FONTS = {
   friendly:   { name: "Friendly",   stack: '"Nunito", "Trebuchet MS", Verdana, sans-serif', size: 16, note: "Nunito" },
   typewriter: { name: "Typewriter", stack: '"Courier Prime", "Courier New", Courier, monospace', size: 16, note: "Courier Prime" },
 };
-const APP_VERSION = "28"; // shown at the bottom of Settings, so you can tell which version your phone is running
+const APP_VERSION = "30"; // shown at the bottom of Settings, so you can tell which version your phone is running
 const OL_COVER_RE = /^https:\/\/covers\.openlibrary\.org\/b\/(id|isbn)\/[0-9X]+-[SML]\.jpg(\?default=false)?$/;
 const DEFAULT_PREFS = { v: 3, palette: "leather", mode: "light", font: "classic", accent: "", view: "shelf", goal: 24, importCovers: true, sort: "author" };
 
@@ -793,8 +793,8 @@ const fmtCode = c => (c ? c.slice(0, 3) + "-" + c.slice(3) : "");
 const GENRES = ["Fantasy", "Science fiction", "Horror", "Mystery", "Thriller", "Romance", "Literary fiction", "Historical fiction", "Classics", "Young adult", "Graphic novels", "Nonfiction", "Memoir", "Biography", "History", "Science", "True crime", "Self-help", "Poetry", "Humor"];
 const MAX_GENRES = 8;
 const REACTIONS = ["❤️", "👏", "😂", "😮", "😢", "🔥", "📚"];
-// GIF search uses GIPHY. Paste a free API key from developers.giphy.com here to turn on the GIF button.
-const GIPHY_KEY = "";
+// GIF search uses GIPHY, with a free key from developers.giphy.com (100 searches an hour). Without a key, the GIF button is hidden.
+const GIPHY_KEY = "QTRtmkpS08339f5PtB2y3R5SjE0pHbfR";
 const cleanGif = v => (typeof v === "string" && v.length <= 500 && /^https:\/\/media\d*\.giphy\.com\/media\/[A-Za-z0-9._\-\/]+(\?[A-Za-z0-9._\-=&%]*)?$/.test(v) ? v : "");
 const resetTalk = () => { SOC.picking = ""; SOC.writing = ""; SOC.draft = ""; SOC.removingC = ""; SOC.gif = null; };
 const cleanPhoto = v => (typeof v === "string" && v.length < 60000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v) ? v : "");
@@ -1093,28 +1093,28 @@ async function findGifs(q) {
   if (SOC.gif === g) renderAccount();
 }
 function acctSettingsHTML() {
-  if (!FB.user) return `<h2>Account settings</h2>
+  if (!FB.user) return `<h2>Account</h2>
     <p>Sign in to back up your library, sync your devices, set up a profile and add friends.</p>
     <button class="btn" type="button" data-go="account">Go to Account</button>`;
   const picked = new Set(SOC.genres.map(g => g.toLowerCase()));
   const own = SOC.genres.filter(g => !GENRES.some(x => x.toLowerCase() === g.toLowerCase()));
-  return `<h2>Account settings</h2>
-    <div class="acct-part"><h3>Profile photo</h3>
+  return `<h2>Account</h2>
+    <div class="set-part"><h3>Profile photo</h3>
       <div class="row-inline">${avatarHTML(SOC.name, SOC.photo, 76)}
         <button class="btn" type="button" id="soc-photo">${SOC.photo ? "Change photo" : "Add a photo"}</button>
         ${SOC.photo ? `<button class="btn quiet" type="button" id="soc-photo-rm">Remove</button>` : ""}</div></div>
-    <div class="acct-part"><h3><label for="soc-name">Your name</label></h3>
+    <div class="set-part"><h3><label for="soc-name">Your name</label></h3>
       <form id="soc-name-form" class="row-inline" novalidate>
         <input id="soc-name" class="txt" type="text" maxlength="40" autocomplete="nickname" value="${esc(SOC.nameDraft === null ? SOC.name : SOC.nameDraft)}"><button class="btn" type="submit">Save name</button></form></div>
-    <div class="acct-part"><h3>Favorite genres</h3><p>Pick up to ${MAX_GENRES}, or add your own.</p>
+    <div class="set-part"><h3>Favorite genres</h3><p>Pick up to ${MAX_GENRES}, or add your own.</p>
       <div class="genre-pick" role="group" aria-label="Favorite genres">${[...GENRES, ...own].map(g => `<button class="chip" type="button" data-genre="${esc(g)}" aria-pressed="${picked.has(g.toLowerCase())}">${esc(g)}</button>`).join("")}</div>
       <form id="soc-genre-form" class="row-inline" novalidate><label class="sr" for="soc-genre">Another genre</label>
         <input id="soc-genre" class="txt" type="text" maxlength="30" placeholder="Another genre" autocomplete="off"><button class="btn" type="submit">Add</button></form></div>
-    <div class="acct-part"><h3>What friends can see</h3>
+    <div class="set-part"><h3>What friends can see</h3>
       <p>Friends see your name, photo and favorite genres, the books you’re reading with your progress, and the books you’ve finished with your ratings. Your want-to-read list and reading log stay private. To hide a book, open it and turn on Hide this book from friends.</p>
       <p>Reactions and comments on an update can be seen by everyone that person is friends with. You can delete your own comments, and any comment on your updates.</p>
       <label class="opt"><input type="checkbox" id="soc-reviews" ${SOC.shareReviews ? "checked" : ""}><span>Also share my reviews of finished books</span></label></div>
-    <div class="acct-part"><h3>Sync and backup</h3>
+    <div class="set-part"><h3>Sync and backup</h3>
       <p>Signed in as ${esc(FB.user.email || "your account")}. Your library is saved to your account and stays in sync on every device where you sign in.</p>
       <p class="saved-msg" id="sync-status" style="margin:-4px 0 14px">${esc(syncText())}</p>
       <button class="btn" type="button" id="acct-out">Sign out</button>
@@ -2354,18 +2354,19 @@ function renderSettings() {
   const fontBtns = Object.entries(FONTS).map(([k, f]) =>
     `<button class="fopt" type="button" data-font="${k}" aria-pressed="${p.font === k}" style="font-family:${esc(f.stack)}"><b>Aa Bb</b><span>${f.name}</span></button>`).join("");
   el.innerHTML = `
-    <h1>Settings</h1>
-    <p class="lede">Make BetterReads feel like your own reading room. Changes apply right away${S.mode === "db" ? " and follow you to every device" : ""}.</p>
+    <h1 style="margin-bottom:20px">Settings</h1>
     <div class="set-sec" id="acct-set">${acctSettingsHTML()}</div>
-    <div class="set-sec"><h2>Theme</h2><div class="palettes">${palBtns}</div></div>
-    <div class="set-sec"><h2>Light or dark</h2>
+    <div class="set-sec" id="appearance"><h2>Appearance</h2>
+      <p>Make BetterReads feel like your own reading room. Changes apply right away${S.mode === "db" ? " and follow you to every device" : ""}.</p>
+    <div class="set-part"><h3>Theme</h3><div class="palettes">${palBtns}</div></div>
+    <div class="set-part"><h3>Light or dark</h3>
       <div class="seg" role="group" aria-label="Color mode">${[["light","Light"],["dark","Dark"]].map(([k, l]) => `<button type="button" data-mode="${k}" aria-pressed="${p.mode === k}">${l}</button>`).join("")}</div></div>
-    <div class="set-sec"><h2>Typeface</h2><div class="fonts">${fontBtns}</div></div>
-    <div class="set-sec"><h2>Accent color</h2><p>Used for buttons, progress bars and the active tab. Leave it on the theme’s color, or pick your own.</p>
+    <div class="set-part"><h3>Typeface</h3><div class="fonts">${fontBtns}</div></div>
+    <div class="set-part"><h3>Accent color</h3><p>Used for buttons, progress bars and the active tab. Leave it on the theme’s color, or pick your own.</p>
       <div class="row-inline"><input type="color" id="acc-in" value="${hex(p.accent) ? p.accent : (PALETTES[p.palette] || PALETTES.leather)[p.mode === "dark" ? "dark" : "light"].accent}" aria-label="Accent color">
       <button class="btn" type="button" id="acc-reset" ${p.accent ? "" : "disabled"}>Use theme color</button></div></div>
-    <div class="set-sec"><h2>Library layout</h2><p>How your library opens.</p>
-      <div class="seg" role="group" aria-label="Default layout">${[["shelf","Shelf"],["grid","Covers"],["list","List"]].map(([k, l]) => `<button type="button" data-defview="${k}" aria-pressed="${p.view === k}">${l}</button>`).join("")}</div></div>
+    <div class="set-part"><h3>Library layout</h3><p>How your library opens.</p>
+      <div class="seg" role="group" aria-label="Default layout">${[["shelf","Shelf"],["grid","Covers"],["list","List"]].map(([k, l]) => `<button type="button" data-defview="${k}" aria-pressed="${p.view === k}">${l}</button>`).join("")}</div></div></div>
     <div class="set-sec"><h2>Import from Goodreads</h2>
       <p>In Goodreads, open My Books, choose Import and export, then Export library. Pick the CSV file it gives you here. Your shelves, ratings, reviews and read dates come along. You can also restore a BetterReads backup file.</p>
       <label class="opt"><input type="checkbox" id="imp-covers" ${p.importCovers !== false ? "checked" : ""}><span>Add covers to imported books. Turn this off to import just the book details, with designed covers.</span></label>
